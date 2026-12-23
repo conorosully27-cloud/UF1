@@ -1,9 +1,10 @@
-import React, { Suspense, lazy, useMemo, useState } from 'react'
+import React, { Suspense, lazy, useState } from 'react'
 import { PLAYER } from '../engine/core.js'
 import { rivalTracker } from '../engine/highlights.js'
 import { partStates, CAR_AREAS, STATE_TEXT, carLook, compareCars } from './carParts.js'
 import { teamColor, secondColor, onColor, pct } from './format.js'
 import { livery } from './livery.js'
+import { hasWebGL } from './webgl.js'
 import { Seg } from './weekendParts.jsx'
 
 // The car at the top of the Car tab (VISUALS.md, V3 to V5 and the car's third
@@ -15,15 +16,6 @@ import { Seg } from './weekendParts.jsx'
 const CAR_VIEWS = [['three', '¾'], ['side', 'Side'], ['front', 'Front'], ['top', 'Top']]
 
 const Car3D = lazy(() => import('./Car3D.jsx'))
-
-function hasWebGL() {
-  try {
-    const c = document.createElement('canvas')
-    return !!(c.getContext('webgl2') || c.getContext('webgl'))
-  } catch {
-    return false
-  }
-}
 
 // The car from above, for browsers without 3D. The same parts, the same states.
 const FLAT = [
@@ -98,7 +90,7 @@ function Detail({ p }) {
 const PLAIN = { tiers: {}, decals: {} }
 const nothing = () => {}
 export function CarPreview({ color, accent }) {
-  const webgl = useMemo(hasWebGL, [])
+  const webgl = hasWebGL()
   const props = { color, accent, states: {}, selected: null, onSelect: nothing }
   const flat = <CarFlat {...props} />
   return webgl ? <Suspense fallback={flat}><Car3D {...props} ink={onColor(color)} look={PLAIN} rival={null} /></Suspense> : flat
@@ -111,7 +103,7 @@ export default function CarView({ game }) {
   const [rivalId, setRivalId] = useState('')
   const color = teamColor(game, PLAYER)
   const accent = livery(game.teams[PLAYER]).accent
-  const webgl = useMemo(hasWebGL, [])
+  const webgl = hasWebGL()
   const rival = rivalId && game.teams[rivalId] ? rivalId : null
   const rc = rival ? teamColor(game, rival) : null
   const rivalCar = rival ? { color: rc, accent: secondColor(rc), ink: onColor(rc), ...carLook(game, rival) } : null

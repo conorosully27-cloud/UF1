@@ -5,8 +5,11 @@ import { beginPractice, toQualifying, playsPractice, playsQualifying, incidentDu
 import { TRACK_BY_ID } from '../engine/data/tracks.js'
 import { TrackLine } from './Weekend.jsx'
 import TrackOutline from './TrackOutline.jsx'
+import TrackView from './TrackView.jsx'
 import { SPEED_RANGE } from './speedProfile.js'
 import { Head, Incident } from './weekendParts.jsx'
+
+const EMPTY = { order: [], gone: [], under: null, leaderD: 0 } // no cars out yet
 
 export function Briefing({ game, act }) {
   const w = game.weekend
@@ -21,9 +24,13 @@ export function Briefing({ game, act }) {
       <Head title={track.name} chip={`Round ${game.round + 1} of ${game.calendar.length}`} right="Briefing" />
       <Incident game={game} act={act} />
       <div className="brief">
-      <div className="panel brief-track">
-        <TrackOutline id={track.id} size={400} speed title={`${track.name}, coloured by speed`} />
-        <p className="muted small"><span className="speed-key" /> Slow corners to fast straights ({SPEED_RANGE[0]} to {SPEED_RANGE[1]} km/h)</p>
+      <div className="panel mappanel">
+        <TrackView game={game} trackId={track.id} snap={EMPTY} store="uf1-view-brief" start="circuit" views={[['circuit', '3D']]} tall>
+          <div className="brief-track">
+            <TrackOutline id={track.id} size={400} speed title={`${track.name}, coloured by speed`} />
+            <p className="muted small"><span className="speed-key" /> Slow corners to fast straights ({SPEED_RANGE[0]} to {SPEED_RANGE[1]} km/h)</p>
+          </div>
+        </TrackView>
       </div>
       <div>
       <p><TrackLine track={track} /></p>

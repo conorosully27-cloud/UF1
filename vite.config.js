@@ -10,8 +10,8 @@ export default defineConfig({
       // cached across releases, and neither file passes Vite's 500 kB warning.
       output: { manualChunks: { react: ['react', 'react-dom'] } },
     },
-    // The 3D car's file (Car3D, with three.js) is about 550 kB, but it loads
-    // only with the Car tab and the new-team screen, after the page itself.
+    // three.js, for the 3D car and circuits, is a file of about 590 kB, but it
+    // loads only when something in 3D is shown, after the page itself.
     chunkSizeWarningLimit: 600,
   },
 })

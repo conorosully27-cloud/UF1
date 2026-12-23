@@ -3,11 +3,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { TYRES, ORDERS, tyreLife, wearRate } from '../engine/weekend.js'
 import { setOrders, answerCall, followStrategist, nextLap, playToMoment, setAutoCalls, finishWeekend, boxCar } from '../engine/live.js'
-import { TrackMap, usePlayback, frameSnapshot, gridSnapshot, stateSnapshot } from './RaceMap.jsx'
+import { TrackMap, usePlayback } from './RaceMap.jsx'
+import TrackView from './TrackView.jsx'
+import { frameSnapshot, gridSnapshot, stateSnapshot } from './circuit.js'
+import { useSlide } from './laps.js'
 import { carCode, teamColor } from './format.js'
 import { useMoments } from './Moments.jsx'
 import { lightsMoment, scMoment, redFlagMoment, outMoment, flagMoment, resultMoments, podiumRunMoment, rainMoment, clashMoment, doubleOutMoment } from './raceMoments.js'
-import { SLICKS, CALL_KINDS, COND, SPEEDS, LIGHTS_OUT_MS, Tyre, Seg, Help, DriverTag, TowerFace, myCars, stintAge, dc, Head } from './weekendParts.jsx'
+import { plural } from '../engine/util.js'
+import { SLICKS, CALL_KINDS, COND, SPEEDS, speedText, LIGHTS_OUT_MS, Tyre, Seg, Help, DriverTag, TowerFace, myCars, stintAge, dc, Head } from './weekendParts.jsx'
 
 // The timing tower. While a lap plays back the order and gaps come from the
 // playback; otherwise from the race as it stands.
@@ -15,8 +19,9 @@ function Tower({ game, st, snap, lastOrder }) {
   const rows = snap ? snap.order : st.order.map((i) => ({ c: st.cars[i], gap: null, tyre: st.cars[i].tyre }))
   const out = st.cars.filter((c) => c.status !== 'running' && !(snap && snap.order.some((r) => r.c === c))).sort((a, b) => b.dnfLap - a.dnfLap)
   const leader = rows[0]?.c
+  const list = useSlide([...rows.map((r) => r.c.id), '|', ...out.map((c) => c.id)].join())
   return (
-    <ol className="tower">
+    <ol className="tower" ref={list}>
       {rows.map((r, i) => {
         const c = r.c
         const was = lastOrder ? lastOrder.indexOf(c.idx) : -1
@@ -27,7 +32,7 @@ function Tower({ game, st, snap, lastOrder }) {
         const g = i === 0 ? 'Leader' : down >= 1 ? `+${down} lap${down > 1 ? 's' : ''}` : `+${secs.toFixed(1)}`
         return (
           <React.Fragment key={c.id}>
-            <li className={`trow${c.e.isPlayer ? ' me' : ''}${r.retiring ? ' out' : ''}`} style={c.e.isPlayer ? dc(game, c) : undefined}>
+            <li data-row={c.id} className={`trow${c.e.isPlayer ? ' me' : ''}${r.retiring ? ' out' : ''}`} style={c.e.isPlayer ? dc(game, c) : undefined}>
               <span className="p">{i + 1}</span><span className="bar" style={{ background: c.e.isPlayer ? 'var(--dc)' : teamColor(game, c.e.teamId) }} /><TowerFace game={game} id={c.id} teamId={c.e.teamId} />
               <span className="code">{carCode(c.e.name)}{moved > 0 && <span className="up">▲{moved}</span>}{moved < 0 && <span className="down">▼{-moved}</span>}</span>
               <span className="team">{r.pit ? 'In the pits' : c.e.teamName}</span>
@@ -39,11 +44,38 @@ function Tower({ game, st, snap, lastOrder }) {
         )
       })}
       {out.map((c) => (
-        <li key={c.id} className={`trow out${c.e.isPlayer ? ' me' : ''}`} style={c.e.isPlayer ? dc(game, c) : undefined}>
+        <li key={c.id} data-row={c.id} className={`trow out${c.e.isPlayer ? ' me' : ''}`} style={c.e.isPlayer ? dc(game, c) : undefined}>
           <span className="p">—</span><span className="bar" style={{ background: c.e.isPlayer ? 'var(--dc)' : teamColor(game, c.e.teamId) }} /><TowerFace game={game} id={c.id} teamId={c.e.teamId} />
           <span className="code">{carCode(c.e.name)}</span><span className="team">{c.reason}</span><span className="g">DNF</span><span /><span />
         </li>
       ))}
+    </ol>
+  )
+}
+
+// Every car's tyres so far, stint by stint, in race order.
+function Stints({ game, st, snap, lap }) {
+  const order = (snap ? snap.order.map((r) => r.c) : st.order.map((i) => st.cars[i]))
+  const cars = [...order, ...st.cars.filter((c) => !order.includes(c))]
+  const list = useSlide(cars.map((c) => c.id).join())
+  return (
+    <ol className="tower stints" ref={list}>
+      {cars.map((c, i) => {
+        const end = c.status === 'running' ? lap : Math.min(lap, c.dnfLap ?? lap)
+        const runs = c.stints.filter((s) => s.lap < lap || s.lap === 0)
+        return (
+          <li key={c.id} data-row={c.id} className={`trow${c.e.isPlayer ? ' me' : ''}${order.includes(c) ? '' : ' out'}`} style={c.e.isPlayer ? dc(game, c) : undefined}>
+            <span className="p">{order.includes(c) ? i + 1 : '—'}</span><span className="bar" style={{ background: c.e.isPlayer ? 'var(--dc)' : teamColor(game, c.e.teamId) }} />
+            <span className="code">{carCode(c.e.name)}</span>
+            <span className="stint-line">
+              {runs.map((s, k) => {
+                const laps = Math.max(0, (runs[k + 1]?.lap ?? end) - s.lap)
+                return <i key={k} className={`st-${s.comp}`} style={{ width: `${(100 * laps) / st.laps}%` }} title={`${TYRES[s.comp].name}s, ${plural(laps, 'lap')} from lap ${s.lap + 1}`}>{laps / st.laps > 0.09 ? laps : ''}</i>
+              })}
+            </span>
+          </li>
+        )
+      })}
     </ol>
   )
 }
@@ -143,6 +175,7 @@ export function RaceScreen({ game, act }) {
   const moments = useMoments()
   // The race waits for the start lights, and goes when they go out.
   const [holding, setHolding] = useState(false)
+  const [board, setBoard] = useState('gaps')
   const pb = usePlayback(game, act, step, holding)
   const open = w.calls.filter((c) => !(c.id in w.answered))
   const flag = w.phase === 'flag' && pb.caughtUp
@@ -207,10 +240,16 @@ export function RaceScreen({ game, act }) {
         {flag && <div className="banner flag">Chequered flag</div>}
       </Head>
       <div className="race-grid">
-        <section className="panel flush tower-panel"><h3>Timing</h3><Tower game={game} st={st} snap={playingBack ? snap : null} lastOrder={playingBack ? null : w.lastOrder} /></section>
+        <section className="panel flush tower-panel"><div className="tower-head"><Seg options={[['gaps', 'Timing'], ['tyres', 'Tyres']]} value={board} onPick={setBoard} /></div>
+          {board === 'gaps' ? <Tower game={game} st={st} snap={playingBack ? snap : null} lastOrder={playingBack ? null : w.lastOrder} /> : <Stints game={game} st={st} snap={playingBack ? snap : null} lap={lap} />}
+        </section>
         <div className="race-side">
           <section className="panel mappanel">
-            <TrackMap game={game} st={st} snap={snap} />
+            <TrackView game={game} trackId={st.track.id} snap={snap} wet={cnd !== 'dry'} speed={pb.speed} store="uf1-view-race" start="tv"
+              views={[['circuit', 'Circuit'], ['tv', 'TV'], ...mine.map((c) => [`car${c.e.slot}`, carCode(c.e.name)])]}
+              caption={(x) => { const r = rowsById[x.id]; return r && <><span>P{r.pos}</span><Tyre comp={r.tyre} />{x.pit && <span>In the pits</span>}{!x.pit && r.pos > 1 && r.gap > 0 && <span className="muted">+{r.gap.toFixed(1)}</span>}</> }}>
+              <TrackMap game={game} st={st} snap={snap} />
+            </TrackView>
           </section>
           {pb.caughtUp && w.calls.map((call) => <CallCard key={call.id} game={game} act={act} call={call} answered={w.answered[call.id]} />)}
           {waiting && open.length > 1 && <button onClick={() => act((g) => followStrategist(g))}>Do what the strategist says on all of these</button>}
@@ -226,7 +265,11 @@ export function RaceScreen({ game, act }) {
           <button className="primary" onClick={finish}>To the debrief</button>
         ) : <>
           <button className={`primary playbtn`} disabled={waiting} onClick={play}>{pb.playing ? '❚❚ Pause' : '▶ Play'}</button>
-          <button className="speed" onClick={() => pb.setSpeed(SPEEDS[(SPEEDS.indexOf(pb.speed) + 1) % SPEEDS.length])} title="Playback speed">{pb.speed}×</button>
+          <div className="speeds" role="group" aria-label="Playback speed">
+            <button onClick={() => pb.setSpeed(SPEEDS[SPEEDS.indexOf(pb.speed) - 1])} disabled={pb.speed === SPEEDS[0]} aria-label="Slower">−</button>
+            <b aria-live="polite">{speedText(pb.speed)}</b>
+            <button onClick={() => pb.setSpeed(SPEEDS[SPEEDS.indexOf(pb.speed) + 1])} disabled={pb.speed === SPEEDS.at(-1)} aria-label="Faster">+</button>
+          </div>
           <button disabled={waiting || w.phase !== 'race'} onClick={skip} title="Jump to the next call, safety car, change in the weather or trouble for your cars">⏭ Key moment</button>
           <button className={w.autoCalls ? 'on' : 'ghost'} aria-pressed={!!w.autoCalls} onClick={() => act((g) => setAutoCalls(g, !w.autoCalls))} title="The strategist makes the pit-wall calls while the race plays on">{w.autoCalls ? '✓ Strategist on the calls' : 'Strategist'}</button>
         </>}

@@ -4,6 +4,11 @@ import React, { useEffect, useRef, useState } from 'react'
 import { qualiDrop, QUALI_MINUTES } from '../engine/weekend.js'
 import { runQualifying, setQualiPlan, setTow, qualiOutlook, startSession, finishSession, setLateRun, doneWatching, incidentDue } from '../engine/live.js'
 import { carCode, teamColor, lapTime } from './format.js'
+import { sessionSnapshot } from './circuit.js'
+import TrackView from './TrackView.jsx'
+import { TrackMap } from './RaceMap.jsx'
+import { RideAlong } from './RideAlong.jsx'
+import { useSlide } from './laps.js'
 import { COND, Seg, Help, DriverTag, TowerFace, myCars, dc, Head, Incident } from './weekendParts.jsx'
 
 const PLAN_OPTS = [[2, 'Two runs'], [1, 'One late run']]
@@ -36,7 +41,7 @@ function SessionTower({ game, ses }) {
 }
 
 // A session plays out against its clock: about this many seconds for a whole session.
-const SESSION_PLAY = 16
+const SESSION_PLAY = 24
 
 // The session clock: runs from where it is up to `to`, then stops. `key` starts it afresh.
 function useSessionClock(key, from, to, len) {
@@ -74,11 +79,12 @@ function LiveSessionTower({ game, st, rows, tau, drop }) {
   }).sort((a, b) => (a.time ?? 1e9) - (b.time ?? 1e9) || a.c.qBase - b.c.qBase)
   const best = list[0]?.time
   const cut = list.length - drop
+  const sliding = useSlide(list.map((x) => x.r.id).join())
   return (
-    <ol className="tower">
+    <ol className="tower" ref={sliding}>
       {list.map((x, i) => (
         <React.Fragment key={x.r.id}>
-          <li className={`trow${x.c.e.isPlayer ? ' me' : ''}${x.fresh ? ' fresh' : ''}${drop && i >= cut && x.time !== null ? ' danger' : ''}`} style={x.c.e.isPlayer ? dc(game, x.c) : undefined}>
+          <li data-row={x.r.id} className={`trow${x.c.e.isPlayer ? ' me' : ''}${x.fresh ? ' fresh' : ''}${drop && i >= cut && x.time !== null ? ' danger' : ''}`} style={x.c.e.isPlayer ? dc(game, x.c) : undefined}>
             <span className="p">{i + 1}</span><span className="bar" style={{ background: x.c.e.isPlayer ? 'var(--dc)' : teamColor(game, x.c.e.teamId) }} /><TowerFace game={game} id={x.r.id} teamId={x.c.e.teamId} />
             <span className="code">{carCode(name(x.r.id))}</span><span className="team">{x.c.e.teamName}{x.note ? ` · ${x.note}` : ''}</span>
             <span className="g">{x.time === null ? <span className="muted">{x.r.note === 'damaged' ? 'No car' : '—'}</span> : i === 0 ? lapTime(st.track.baseLap + x.time) : `+${(x.time - best).toFixed(3)}`}</span><span /><span />
@@ -112,6 +118,9 @@ export function QualiScreen({ game, act }) {
   const ended = mode === 'late' && tau >= len
   const rows = mode === 'late' ? replay.rows : cur?.rows ?? []
   const drop = mode === 'late' ? replay.drop : qualiDrop(qs.left.length, s)
+  // The cars on track, while the clock is running.
+  const watching = (mode === 'call' && tau < call) || (mode === 'late' && !ended)
+  const onTrack = watching ? sessionSnapshot(st, rows, tau) : null
   const start = () => { started.current = qs.session; act((g) => startSession(g)) }
   // With none of your cars left to decide for, the session runs straight on.
   const nothingToCall = mode === 'call' && !Object.keys(w.lateChoices ?? {}).length
@@ -135,6 +144,14 @@ export function QualiScreen({ game, act }) {
           </>}
         </section>
         <div className="race-side">
+          {watching && (
+            <section className="panel mappanel">
+              <TrackView game={game} trackId={st.track.id} snap={onTrack} wet={slot !== 'dry'} store="uf1-view-quali" start="circuit" views={[['circuit', 'Circuit']]}>
+                <TrackMap game={game} st={st} snap={onTrack} />
+              </TrackView>
+            </section>
+          )}
+          {(ended || mode === 'plan') && (replay ?? last) && <RideAlong key={(replay ?? last).s} game={game} st={st} ses={replay ?? last} />}
           {mode === 'plan' && o && <PlanPanel game={game} act={act} o={o} ids={ids} mine={mine} s={s} />}
           {mode === 'call' && tau < call && (
             <section className="panel"><div className="kicker">Q{s + 1} · first runs</div><p className="small">The cars doing two runs set their banker laps. The rest wait for the end of the session, when the track is quickest.</p></section>

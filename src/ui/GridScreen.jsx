@@ -4,7 +4,9 @@ import React from 'react'
 import { PLAYER } from '../engine/game.js'
 import { TYRES, ORDERS, planRest } from '../engine/weekend.js'
 import { setStartTyre, setOrders, startRace, incidentDue } from '../engine/live.js'
-import { TrackMap, gridSnapshot } from './RaceMap.jsx'
+import { TrackMap } from './RaceMap.jsx'
+import TrackView from './TrackView.jsx'
+import { gridSnapshot } from './circuit.js'
 import { carCode, teamColor, ordinal, gap, lapTime } from './format.js'
 import { SLICKS, COND, Seg, Help, DriverTag, TowerFace, myCars, dc, Head, Incident } from './weekendParts.jsx'
 
@@ -39,6 +41,7 @@ function QualiTower({ game, st }) {
 export function GridScreen({ game, act }) {
   const w = game.weekend
   const st = w.state
+  const grid = gridSnapshot(st)
   const wetStart = st.cond[0] !== 'dry'
   return (
     <div>
@@ -47,8 +50,10 @@ export function GridScreen({ game, act }) {
       <div className="race-grid">
         <section className="panel flush"><h3>Qualifying</h3><QualiTower game={game} st={st} /></section>
         <div className="race-side">
-          <section className="panel">
-            <TrackMap game={game} st={st} snap={gridSnapshot(st)} />
+          <section className="panel mappanel">
+            <TrackView game={game} trackId={st.track.id} snap={grid} wet={wetStart} store="uf1-view-grid" start="grid" views={[['circuit', 'Circuit'], ['grid', 'Grid']]}>
+              <TrackMap game={game} st={st} snap={grid} />
+            </TrackView>
           </section>
           <section className="panel">
             <div className="cars">

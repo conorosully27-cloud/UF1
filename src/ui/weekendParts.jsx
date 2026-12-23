@@ -18,7 +18,8 @@ export const CALL_KINDS = { red: 'red flag', sc: 'safety car', vsc: 'virtual saf
 
 export const COND = { dry: <><Icon name="dry" size={14} /> Dry</>, damp: <><Icon name="damp" size={14} /> Damp</>, wet: <><Icon name="wet" size={14} /> Wet</> }
 
-export const SPEEDS = [1, 2, 4, 8, 16] // at 1x a lap takes LAP_SECONDS (5 s)
+export const SPEEDS = [0.25, 0.5, 1, 2, 4, 8, 16] // at 1x a lap takes LAP_SECONDS (5 s); slower to watch in 3D
+export const speedText = (x) => ({ 0.25: '¼×', 0.5: '½×' })[x] ?? `${x}×`
 
 export const LIGHTS_OUT_MS = 2600 // when the start lights go out (see .lights in styles.css)
 

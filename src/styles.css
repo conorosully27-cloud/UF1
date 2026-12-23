@@ -369,7 +369,8 @@ details.fold > div { padding: 8px 2px; }
 .tm-out { font: 700 10px sans-serif; fill: var(--bad); }
 .tm-sc { fill: var(--sc); }
 .tm-sctext { font: 700 9px var(--font); fill: #111; }
-.controls .speed { flex: 0 0 auto; min-width: 52px; }
+.speeds { flex: 0 0 auto; display: flex; align-items: center; } .speeds b { min-width: 34px; text-align: center; font-size: 14px; }
+.controls .speeds button { flex: 0 0 auto; min-width: 38px; padding-left: 0; padding-right: 0; }
 @media (max-width: 719px) {
   .controls { gap: 6px; padding-left: 10px; padding-right: 10px; }
   .controls button { padding: 8px 6px; font-size: 13px; }
@@ -590,3 +591,32 @@ td.wrap .muted { font-size: 12.5px; }
   .stack td:last-child { margin-left: auto; order: 2; }
   .stack td[data-label]::before { content: attr(data-label) ' '; color: var(--muted); font-size: 12px; }
 }
+
+/* The track on screen: the flat map or the 3D view, with its camera buttons */
+.tv { position: relative; }
+.tv-stage { position: relative; height: clamp(240px, 40vw, 470px); border-radius: 10px; overflow: hidden; background: #0c0f14; }
+.tv-canvas, .tv-canvas canvas { position: absolute; inset: 0; display: block; }
+.tv-canvas canvas { transition: opacity .35s; }
+.tv-wait { position: absolute; inset: 0; display: grid; place-items: center; color: #aab2bf; }
+.tv-pick { margin-top: 8px; }
+.tv:not(.is-map) .tv-pick { position: absolute; top: 8px; right: 8px; margin: 0; background: rgba(10, 12, 16, .72); border-color: transparent; backdrop-filter: blur(6px); }
+.tv:not(.is-map) .tv-pick button:not(.on) { color: #dfe4ec; }
+.tv-caption { position: absolute; left: 14px; bottom: 14px; display: flex; align-items: center; gap: 10px; padding: 7px 16px 7px 12px; color: #fff; font-size: 13.5px; background: linear-gradient(90deg, var(--dc) 0 5px, rgba(10, 12, 16, .86) 5px); transform: skewX(-10deg); white-space: nowrap; }
+.tv-caption > * { transform: skewX(10deg); } .tv-caption .muted { color: #b4bcc9; } .tv-caption b { font-weight: 750; font-stretch: 108%; }
+.tv-caption .kmh { min-width: 72px; text-align: right; font-weight: 700; } .tv-caption small { font-weight: 500; color: #b4bcc9; }
+@media (max-width: 719px) { .tv-stage { height: 250px; } .tv-caption { left: 8px; bottom: 8px; gap: 7px; font-size: 12.5px; padding-right: 12px; } }
+.tower-head { padding: 10px 12px 6px; } .tower-head .seg { width: 100%; }
+.stints .trow { grid-template-columns: 24px 4px 46px 1fr; }
+.stint-line { display: flex; gap: 2px; height: 16px; }
+.stint-line i { display: grid; place-items: center; overflow: hidden; font-style: normal; font-size: 11px; font-weight: 700; color: #14161a; transform: skewX(-12deg); min-width: 2px; transition: width .3s; }
+.st-S { background: var(--soft); } .st-M { background: var(--medium); } .st-H { background: #dcdfe4; } .st-I { background: var(--inter); } .st-W { background: var(--wet); }
+.stint-line .st-S, .stint-line .st-W { color: #fff; }
+:root[data-theme="light"] .st-H { background: #aab0b9; }
+.ride-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 6px 8px; } .ride-head h3 { margin: 0; } .ride-head .actions { margin: 0; }
+.ride-head button.on { border-color: var(--mark); }
+.ride { position: relative; margin-top: 6px; }
+.ride-clock { position: absolute; left: 14px; top: 10px; display: grid; padding: 6px 16px; color: #fff; background: rgba(10, 12, 16, .8); transform: skewX(-10deg); pointer-events: none; }
+.ride-clock > * { transform: skewX(10deg); } .ride-clock b { font-size: 24px; font-weight: 800; font-stretch: 112%; line-height: 1.1; } .ride-clock span { font-size: 12.5px; font-weight: 600; } .ride-clock .good { color: #3ddc84; } .ride-clock .warn { color: #ffcc33; }
+.practice-track { scroll-margin: 70px 0 90px; }
+.brief .tiles .big { font-size: 21px; }
+@media (max-width: 719px) { .ride-clock { left: 8px; top: 50px; } .ride-clock b { font-size: 19px; } .ride:has(.is-map) .ride-clock { top: 6px; } }

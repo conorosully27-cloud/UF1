@@ -1,13 +1,42 @@
 // Friday: practice.
 
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
+import { PLAYER } from '../engine/game.js'
 import { setWing, toQualifying, playsQualifying, runPractice, incidentDue } from '../engine/live.js'
 import { seatDriverId, setBalance, setRunKind, BALANCE_LABELS, SETUP } from '../engine/practice.js'
 import { TRACK_BY_ID } from '../engine/data/tracks.js'
-import { driverColor, lapTime } from './format.js'
+import TrackView from './TrackView.jsx'
+import { TrackMap } from './RaceMap.jsx'
+import { lapSnapshot } from './circuit.js'
+import { useRun } from './laps.js'
+import { carCode, driverColor, lapTime } from './format.js'
 import { WING_LABELS, COND, Seg, Help, DriverTag, Head, Incident } from './weekendParts.jsx'
 
 const BALANCE_OPTS = BALANCE_LABELS.map((l, i) => [i - 2, l])
+
+// The track on Friday: your cars lap it once each time you send them out,
+// at the lap times they really set.
+function PracticeTrack({ game, track, ids, runs, wet }) {
+  const first = useRef(runs)
+  const t = useRun(runs > first.current ? runs : null, 17)
+  // Bring the track into view when the cars go out.
+  const panel = useRef(null)
+  useEffect(() => { if (runs > first.current) panel.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [runs])
+  const laps = ids.flatMap((id, slot) => {
+    const r = game.weekend.practice.cars[slot].runs[runs - 1]
+    return r ? [{ c: { id, e: { name: game.drivers[id].name, slot, isPlayer: true, teamId: PLAYER } }, time: r.time ?? track.baseLap + 4, crash: !!r.crash, wet: r.wet }] : []
+  })
+  const longest = Math.max(1, ...laps.map((l) => l.time))
+  const now = t === null || t >= 17 ? null : (t / 16) * longest
+  const snap = lapSnapshot(now === null ? [] : laps, now ?? 0)
+  return (
+    <section className="panel mappanel practice-track" ref={panel}>
+      <TrackView game={game} trackId={track.id} snap={snap} wet={now === null ? wet : laps.some((l) => l.wet)} speed={0.5} store="uf1-view-practice" start="circuit" views={[['circuit', 'Circuit'], ...ids.map((id, slot) => [`car${slot}`, carCode(game.drivers[id].name)])]}>
+        <TrackMap game={game} st={{ track }} snap={snap} />
+      </TrackView>
+    </section>
+  )
+}
 
 export function Practice({ game, act }) {
   const w = game.weekend
@@ -50,6 +79,7 @@ export function Practice({ game, act }) {
           )
         })}
       </div>
+      <PracticeTrack game={game} track={track} ids={ids} runs={Math.max(...p.cars.map((c) => c.runs.length))} wet={(next ?? w.friday?.[SETUP.runs - 1]) === 'wet'} />
       <Help>Set the wing and balance, send the cars out and listen to the drivers: their feedback (and the lap time) says which way to go. Low drag is quicker on the straights; high downforce suits twisty tracks, and rain wants more wing. A driver with good Feedback, strong race engineers and a better simulator read the car more clearly. A long run teaches the driver how the tyres go off: a little less wear in the race. A wet run says little about the dry setup. The setup is locked once qualifying starts.</Help>
       <fieldset className="controls" disabled={!!incidentDue(game)}>
         {left > 0 && <button className="primary" onClick={() => act((g) => runPractice(g))}>Send the cars out</button>}
