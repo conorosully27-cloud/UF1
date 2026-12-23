@@ -4,6 +4,7 @@ import { PLAYER, ROUNDS, clamp, clock, playerDrivers, effectiveCar, seasonMetric
 import { earn, spend, canSpend } from './economy.js'
 import { mechFailureChance, crashChance } from './weekend.js'
 import { streamRng } from './rng.js'
+import { plural, withArticle } from './util.js'
 
 export const TIERS = {
   title: { label: 'Title', base: 3, perRep: 0.45 },
@@ -59,9 +60,9 @@ const expectedPos = (game) => game.lastStandings.indexOf(PLAYER) + 1
 
 function describe(t, game) {
   if (t.type === 'pos') return `Finish ${ordinal(t.value)} or better in the Constructors' Championship`
-  if (t.type === 'classified') return `Both cars classified in at least ${t.value} races`
+  if (t.type === 'classified') return `Both cars classified in at least ${plural(t.value, 'race')}`
   if (t.type === 'beat') return `Finish ahead of ${game.teams[t.rival].name} in the championship`
-  if (t.type === 'ahead') return `A car ahead of a ${game.teams[t.rival].name} car in at least ${t.value} races`
+  if (t.type === 'ahead') return `A car ahead of ${withArticle(game.teams[t.rival].name)} car in at least ${plural(t.value, 'race')}`
   if (t.type === 'best') return `A best race finish of ${ordinal(t.value)} or better`
   return `Score at least ${t.value} points`
 }

@@ -4,6 +4,7 @@ import { LEVELS, CATEGORIES, targetProgress } from '../engine/targets.js'
 import { ROLES } from '../engine/org.js'
 import { ROUNDS } from '../engine/core.js'
 import { PROJECTION_RUNS } from '../engine/game.js'
+import { plural } from './format.js'
 
 const fmt = (t, value) => {
   if (t.id === 'cash' || t.id === 'sponsor') return `£${value.toFixed(1)}m`
@@ -136,7 +137,7 @@ export function TargetsTab({ game }) {
             {progress.map((t, i) => (
               <tr key={i}>
                 <td>{CATEGORIES[t.category].label}</td><td>{t.name}</td><td>{LEVELS[t.level].label}</td><td>{t.levels[t.level]}</td><td>{fmt(t, t.value)}</td>
-                <td className={t.met ? 'good' : ''}>{t.met ? 'On the mark' : `Not yet (${ROUNDS - game.round} rounds left)`}</td>
+                <td className={t.met ? 'good' : ''}>{t.met ? 'On the mark' : `Not yet (${plural(ROUNDS - game.round, 'round')} left)`}</td>
               </tr>
             ))}
           </tbody>

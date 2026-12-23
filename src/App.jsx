@@ -17,10 +17,11 @@ import { beginWeekend, weekendActive } from './engine/live.js'
 import { PLAYER_COLORS } from './engine/data/teams.js'
 import { MomentContext, MomentLayer, useMoments } from './ui/Moments.jsx'
 import { resultMoments, deciderMoment, titleFightMoment, ownerMoment, redMoment, crisisMoment, signedMoment, leftMoment, sponsorMoment } from './ui/raceMoments.js'
-import { titleDecider, titleFight } from './engine/highlights.js'
+import { titleDecider, titleFight, trackOutlook } from './engine/highlights.js'
 import { deferredIncident } from './engine/decisions.js'
 import { seatsReady } from './engine/people.js'
 import { ordinal, money, onColor } from './ui/format.js'
+import Todo from './ui/Todo.jsx'
 import Badge from './ui/Badge.jsx'
 import { livery } from './ui/livery.js'
 import { Seg } from './ui/weekendParts.jsx'
@@ -93,6 +94,16 @@ function LastSeason({ game }) {
   )
 }
 
+function Outlook({ game }) {
+  const { here, best, teams } = trackOutlook(game)
+  return (
+    <p>
+      On pace your car is <b>{ordinal(here.rank)}</b> of {teams} here.
+      {best && (best.rank < here.rank ? <> Your best chance still to come is <b>{best.name}</b>, where it is {ordinal(best.rank)}.</> : best.rank === here.rank && best.gap < here.gap ? <> Of the races to come, it gets closest to the next car up at <b>{best.name}</b>.</> : <> No race still to come suits it better.</>)}
+    </p>
+  )
+}
+
 function Home({ game, act, last, setTab }) {
   const moments = useMoments()
   const track = currentTrack(game)
@@ -101,11 +112,11 @@ function Home({ game, act, last, setTab }) {
     return (
       <div>
         <h2>{year(game)} pre-season</h2>
-        <p>{game.calendar.length} rounds. This is the time to sign drivers (Drivers), change power unit (Team), and line up upgrades, staff and sponsors.</p>
-        <p>When the team is as you want it, set the season's targets. The driver market then closes, and drivers and power unit are fixed for the season.</p>
+        <p>{game.calendar.length} rounds. Get the team as you want it, then set the season's targets. The driver market closes at that point, and drivers and power unit are fixed for the season; upgrades, staff, buildings and sponsors can change at any time.</p>
         {expired.length > 0 && <div className="err">Out of contract: {expired.map((d) => d.name).join(' and ')}. Re-sign them on the <button onClick={() => setTab('drivers')}>Drivers</button> tab or they leave when the market closes.</div>}
         {!seatsReady(game) && expired.length === 0 && <div className="err">A race seat is empty. Sign a driver on the <button onClick={() => setTab('drivers')}>Drivers</button> tab.</div>}
         {game.finance.cash < 0 && <OverdraftNotice game={game} />}
+        <Todo game={game} setTab={setTab} />
         <MarketStatus game={game} act={act} />
         <Approaches game={game} act={act} />
         <button className="primary" onClick={() => act((g) => (g.options.targets ? prepareTargets(g) : startSeason(g)))}>{game.options.targets ? 'Set season targets' : 'Start the season'}</button>
@@ -162,6 +173,7 @@ function Home({ game, act, last, setTab }) {
         <div className="kicker">Next: round {game.round + 1} of {game.calendar.length}</div>
         <h2 style={{ margin: '2px 0 4px' }}>{track.name}, {track.country}</h2>
         <p><TrackLine track={track} /></p>
+        <Outlook game={game} />
         <CalendarStrip game={game} />
         {!live && (
           <p>
@@ -186,6 +198,7 @@ function Home({ game, act, last, setTab }) {
         {waiting && <p className="muted">Make this round's decision first.</p>}
       </div>
       {!deferred && <DecisionPanel game={game} act={act} />}
+      <Todo game={game} setTab={setTab} />
       <div className="cols">
         <RivalCard game={game} />
         <GapChart game={game} />

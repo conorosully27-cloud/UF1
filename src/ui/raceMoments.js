@@ -204,7 +204,7 @@ export const redFlagMoment = (lap) => ({
   key: `redflag-${lap}`, size: 'medium', kind: 'redflag', kicker: lap ? `Lap ${lap}` : null, title: 'Red flag', sub: 'The race is stopped. Every car can change tyres for free.',
 })
 export const titleFightMoment = (f) => ({
-  key: `titlefight-${f.left}`, size: 'medium', kind: 'decider', kicker: `${f.left} rounds to go`, title: 'Title fight on',
+  key: `titlefight-${f.left}`, size: 'medium', kind: 'decider', kicker: `${f.left} round${f.left === 1 ? '' : 's'} to go`, title: 'Title fight on',
   sub: f.gap === 0 ? `Level on points with ${f.name}.` : f.leading ? `${f.gap} points clear of ${f.name}.` : `${f.gap} points behind ${f.name}.`,
 })
 

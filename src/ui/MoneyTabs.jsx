@@ -7,7 +7,7 @@ import {
 import { plannedSpendPerRound } from '../engine/development.js'
 import { changeSupplier, setPartsPackage } from '../engine/game.js'
 import { PARTS_PACKAGE_PRICE } from '../engine/data/suppliers.js'
-import { money, pct } from './format.js'
+import { money, pct, plural } from './format.js'
 import { CashChart } from './Charts.jsx'
 
 const LABELS = {
@@ -48,16 +48,16 @@ export function CommercialTab({ game, act }) {
         return (
           <div className="panel" key={o.id}>
             <b>{o.name}</b> · {TIERS[o.tier].label} · headline value {money(o.value, 2)} a season · {o.seasons} season{o.seasons > 1 ? 's' : ''} ·
-            {' '}expires in {o.expires - now} rounds{o.renewal ? ' · renewal' : ''}
+            {' '}expires in {plural(o.expires - now, 'round')}{o.renewal ? ' · renewal' : ''}
             {o.demand > 0 && <> · <span className="bad">wants a driver with Marketability {o.demand}+</span></>}
             {!free && <span className="muted"> · no free {TIERS[o.tier].label.toLowerCase()} slot</span>}
-            <table>
+            <table className="stack">
               <thead><tr><th>Shape</th><th className="n">Fee</th><th className="n">Bonus</th><th>Target</th><th /></tr></thead>
               <tbody>
                 {Object.entries(SHAPES).map(([id, sh]) => (
                   <tr key={id}>
-                    <td>{sh.label}</td><td className="n">{money(o.value * sh.fee, 2)}</td><td className="n">{sh.bonus ? money(o.value * sh.bonus, 2) : '—'}</td>
-                    <td>{id === 'guaranteed' ? 'None' : o.targets[id].label}</td>
+                    <td>{sh.label}</td><td className="n" data-label="Fee">{money(o.value * sh.fee, 2)}</td><td className="n" data-label="Bonus">{sh.bonus ? money(o.value * sh.bonus, 2) : '—'}</td>
+                    <td className="wrap" data-label="Target">{id === 'guaranteed' ? 'None' : o.targets[id].label}</td>
                     <td><button disabled={!free} onClick={() => act((g) => acceptOffer(g, o.id, id))}>Accept</button></td>
                   </tr>
                 ))}

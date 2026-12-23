@@ -135,7 +135,7 @@ export default function HqBuilding({ game }) {
           const shown = Math.max(f.level, f.building ? f.level + 1 : 0)
           return (
             <g key={id}>
-              <title>{FACILITIES[id].name}: level {f.level}{f.building ? `, building level ${f.level + 1} (${f.building.roundsLeft} rounds left)` : ''}</title>
+              <title>{FACILITIES[id].name}: level {f.level}{f.building ? `, building level ${f.level + 1} (${f.building.roundsLeft} round${f.building.roundsLeft === 1 ? '' : 's'} left)` : ''}</title>
               {/* Not built yet: an outline of what level 1 would be. */}
               <g opacity={f.level === 0 && !f.building ? 0.35 : 1} strokeDasharray={f.level === 0 && !f.building ? '4 3' : undefined}>
                 {DRAW[id](sx, Math.max(1, shown) - (f.level === 0 && !f.building ? 1 : 0))}

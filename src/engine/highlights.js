@@ -4,15 +4,30 @@
 
 import { PLAYER, clamp, effectiveCar, currentTrack, ordinal, getStandings, sessionReached, year } from './core.js'
 import { carScore } from './weekend.js'
+import { TRACK_BY_ID } from './data/tracks.js'
+import { withArticle } from './util.js'
 
 const teamName = (game, id) => game.teams[id]?.name ?? id
 
-// Teams ranked by car pace at this round's track.
-function paceOrder(game) {
-  const track = currentTrack(game)
+// Teams ranked by car pace at a track, this round's unless told otherwise.
+function paceOrder(game, track = currentTrack(game)) {
   return Object.values(game.teams)
     .map((t) => ({ id: t.id, s: carScore(effectiveCar(game, t.id), track.w) }))
     .sort((a, b) => b.s - a.s)
+}
+
+// How the car suits this round's track: its rank on pace there, and the
+// race still to come after it where the car stands best against the field.
+export function trackOutlook(game) {
+  const at = (id) => {
+    const rows = paceOrder(game, TRACK_BY_ID[id])
+    const i = rows.findIndex((x) => x.id === PLAYER)
+    // Rank first; between equal ranks, the smaller gap to the car ahead (or the bigger lead).
+    return { id, name: TRACK_BY_ID[id].name, rank: i + 1, gap: i ? rows[i - 1].s - rows[i].s : rows[1].s - rows[0].s }
+  }
+  const here = at(game.calendar[game.round])
+  const later = game.calendar.slice(game.round + 1).map(at).sort((a, b) => a.rank - b.rank || a.gap - b.gap)
+  return { here, teams: Object.keys(game.teams).length, best: later[0] ?? null }
 }
 
 // Three goals for the weekend, set from where the car stands at this track.
@@ -42,10 +57,10 @@ export function weekendObjectives(game) {
 }
 
 function objectiveText(game, o) {
-  if (o.kind === 'beatOne') return `Finish ahead of a ${teamName(game, o.team)} car`
+  if (o.kind === 'beatOne') return `Finish ahead of ${withArticle(teamName(game, o.team))} car`
   if (o.kind === 'beatBoth') return `Finish ahead of both ${teamName(game, o.team)} cars`
   if (o.kind === 'position') return o.value <= 10 ? `Score points (P${o.value} or better)` : `A car in ${ordinal(o.value)} or better`
-  if (o.kind === 'qualiAhead') return `Qualify ahead of a ${teamName(game, o.team)} car`
+  if (o.kind === 'qualiAhead') return `Qualify ahead of ${withArticle(teamName(game, o.team))} car`
   if (o.kind === 'intoQ2') return 'A car into Q2'
   if (o.kind === 'intoQ3') return 'A car into the Q3 top-ten shoot-out'
   return 'Both cars to the flag'
@@ -85,7 +100,7 @@ export function settleObjectives(game, objectives, result) {
   if (t.season !== game.season) Object.assign(t, { season: game.season, met: 0, total: 0 })
   t.met += met
   t.total += objectives.length
-  if (met) game.news.push(`Weekend objectives: ${met} of ${objectives.length} met (${objectives.filter((o) => o.met).map((o) => o.text.toLowerCase()).join('; ')})`)
+  if (met) game.news.push(`Weekend objectives: ${met} of ${objectives.length} met (${objectives.filter((o) => o.met).map((o) => o.text[0].toLowerCase() + o.text.slice(1)).join('; ')})`)
   return met
 }
 

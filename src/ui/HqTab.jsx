@@ -2,7 +2,8 @@ import React from 'react'
 import { FACILITIES, FACILITY_COST, FACILITY_TIME, DEPTS, ROLES, PAY, headcountCap, deptHeads, engineerCount, skillTarget, playerOps, facilityUpkeep } from '../engine/org.js'
 import { buildFacility, hire, fire, setPay, hireKeyStaff } from '../engine/hq.js'
 import { headCost } from '../engine/economy.js'
-import { money } from './format.js'
+import { nextLevel } from '../engine/advice.js'
+import { money, plural } from './format.js'
 import HqBuilding from './HqBuilding.jsx'
 
 export default function HqTab({ game, act }) {
@@ -11,22 +12,23 @@ export default function HqTab({ game, act }) {
   const frozen = game.finance.austerity > 0
   return (
     <div>
-      {frozen && <div className="err">Austerity: building and hiring are frozen for {game.finance.austerity} more rounds.</div>}
+      {frozen && <div className="err">Austerity: building and hiring are frozen for {plural(game.finance.austerity, 'more round')}.</div>}
       <h2>Facilities</h2>
       <HqBuilding game={game} />
       <p className="muted">Paid in equal instalments over the build. Two builds can run at once. Upkeep is currently {money(facilityUpkeep(o))} a season.</p>
       <div className="scroll">
-        <table>
-          <thead><tr><th>Facility</th><th className="n">Level</th><th>Effect</th><th className="n">Next level</th><th className="n">Rounds</th><th /></tr></thead>
+        <table className="stack">
+          <thead><tr><th>Facility</th><th className="n">Level</th><th>What the next level changes</th><th className="n">Cost</th><th className="n">Rounds</th><th /></tr></thead>
           <tbody>
             {Object.entries(FACILITIES).map(([id, def]) => {
               const f = o.facilities[id]
               return (
                 <tr key={id}>
-                  <td>{def.name}</td><td className="n">{f.level}</td><td>{def.effect}</td>
-                  <td className="n">{f.level < 5 ? money(FACILITY_COST[f.level]) : '—'}</td>
-                  <td className="n">{f.level < 5 ? FACILITY_TIME[f.level] : '—'}</td>
-                  <td>{f.building ? `Building: ${f.building.roundsLeft} rounds left` : f.level >= 5 ? 'Maximum' : (
+                  <td>{def.name}</td><td className="n" data-label="Level">{f.level}</td>
+                  <td className="wrap">{def.effect}{f.level < 5 && <div className="muted">{nextLevel(game, id).join(' · ')}</div>}</td>
+                  <td className="n" data-label="Cost">{f.level < 5 ? money(FACILITY_COST[f.level]) : '—'}</td>
+                  <td className="n" data-label="Rounds">{f.level < 5 ? FACILITY_TIME[f.level] : '—'}</td>
+                  <td>{f.building ? `Building: ${plural(f.building.roundsLeft, 'round')} left` : f.level >= 5 ? 'Maximum' : (
                     <button disabled={frozen} onClick={() => act((g) => buildFacility(g, id))}>Upgrade</button>
                   )}</td>
                 </tr>
@@ -77,7 +79,7 @@ export default function HqTab({ game, act }) {
           })}
         </tbody>
       </table>
-      {o.arrivals.map((a, i) => <p key={i}>{a.person.name} ({a.person.rating}) joins as {ROLES[a.role]} in {a.roundsLeft} rounds.</p>)}
+      {o.arrivals.map((a, i) => <p key={i}>{a.person.name} ({a.person.rating}) joins as {ROLES[a.role]} in {plural(a.roundsLeft, 'round')}.</p>)}
 
       <h3>Available to hire</h3>
       <p className="muted">Your reputation is {game.reputation.toFixed(0)}. Staff under contract elsewhere need buying out and then serve gardening leave. The list changes at mid-season and each winter.</p>

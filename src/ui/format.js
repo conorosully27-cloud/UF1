@@ -1,4 +1,4 @@
-export { money, ordinal } from '../engine/util.js'
+export { money, ordinal, plural } from '../engine/util.js'
 
 export function lapTime(sec) {
   if (sec == null) return 'No time'

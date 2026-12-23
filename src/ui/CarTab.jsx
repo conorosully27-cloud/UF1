@@ -4,7 +4,7 @@ import {
   SIZES, APPROACHES, AREAS, capacity, expectedGain, projectCost, startProject, cancelProject, chassisCap, diminishing,
   tighteningPlan, rollWidth, TIGHTENING,
 } from '../engine/development.js'
-import { money, pct } from './format.js'
+import { money, pct, plural } from './format.js'
 import CarView from './CarView.jsx'
 
 const describe = (p) => `${SIZES[p.size].label} ${AREAS[p.area].label}, ${APPROACHES[p.approach].label.toLowerCase()}${p.rush ? ', rushed' : ''}`
@@ -40,7 +40,7 @@ export default function CarTab({ game, act }) {
               <td>{id === 'aero' || id === 'chassis' ? (game.tighteningKnown ? pct(id === hard ? TIGHTENING.hard : TIGHTENING.soft) : `${pct(TIGHTENING.soft)} or ${pct(TIGHTENING.hard)}, announced after round 8`) : pct(TIGHTENING[id])}</td>
             </tr>
           ))}
-          <tr><td>Power</td><td className="n">{eff.power}</td><td className="n">{eff.power}</td><td className="n">—</td><td>From the supplier</td></tr>
+          <tr><td>Power</td><td className="n">{eff.power.toFixed(1)}</td><td className="n">{eff.power.toFixed(1)}</td><td className="n">—</td><td>From the supplier</td></tr>
         </tbody>
       </table>
       <p className="muted">
@@ -71,8 +71,8 @@ export default function CarTab({ game, act }) {
         <label><input type="checkbox" checked={rush} onChange={(e) => setRush(e.target.checked)} /> Rush the build (+50% cost)</label>
         <p>
           Expected gain <b>+{exp.expected.toFixed(2)}</b>, likely between +{exp.low.toFixed(2)} and +{exp.high.toFixed(2)}
-          {exp.dud > 0 && <>, with a {pct(exp.dud)} chance of no gain</>} · cost <b>{money(cost, 2)}</b> ·
-          design takes about {Math.ceil(SIZES[size].units / Math.max(0.01, cap[pool] * (1 - share / 100)))} rounds at the current share.
+          {exp.dud > 0 && <>, with a {pct(exp.dud)} chance of no gain</>} · cost <b>{money(cost, 2)}</b> ·{' '}
+          {share >= 100 ? 'no design work at the current share' : `design takes about ${plural(Math.ceil(SIZES[size].units / (cap[pool] * (1 - share / 100))), 'round')} at the current share`}.
           Outcome range ±{pct(rollWidth(game, pool) * APPROACHES[approach].width)}.
         </p>
         <button className="primary" onClick={() => act((g) => { startProject(g, spec) })}>Start</button>

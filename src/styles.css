@@ -433,3 +433,29 @@ fieldset.controls:disabled button { opacity: .45; cursor: not-allowed; }
 .swatches button:disabled { opacity: .25; }
 .car-tools { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; padding: 10px 12px 0; }
 .part-chip small.good { color: var(--good); } .part-chip small.bad { color: var(--bad); }
+
+/* Things worth a look, on the home screen */
+.todo { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.todo li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 6px 6px 10px; border-left: 3px solid var(--line); background: var(--panel-2); border-radius: 6px; }
+.todo li.is-warn { border-left-color: var(--warn); }
+.todo button { flex: none; }
+
+td.wrap { white-space: normal; min-width: 260px; }
+td.wrap .muted { font-size: 12.5px; }
+
+/* On a phone every table scrolls inside its own box, so the page never runs off the side. */
+@media (max-width: 719px) {
+  table { display: block; width: fit-content; max-width: 100%; overflow-x: auto; }
+  .row > * { min-width: 0; max-width: 100%; }
+  /* Where there is a choice to make, each row becomes a card, with its terms and its button in view together. */
+  table.stack { width: auto; }
+  .stack tbody { display: block; }
+  .stack thead { display: none; }
+  .stack tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .stack tr:last-child { border-bottom: 0; }
+  .stack td, .stack tbody tr:nth-child(even) td { border: 0; padding: 0; background: none; white-space: normal; }
+  .stack td:first-child { font-weight: 600; }
+  .stack td.wrap { flex-basis: 100%; min-width: 0; order: 1; }
+  .stack td:last-child { margin-left: auto; order: 2; }
+  .stack td[data-label]::before { content: attr(data-label) ' '; color: var(--muted); font-size: 12px; }
+}

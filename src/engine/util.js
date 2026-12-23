@@ -12,4 +12,8 @@ export function ordinal(n) {
   return n + (s[(v - 20) % 10] || s[v] || s[0])
 }
 
+export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+// "a Ferrari", "an Alpine".
+export const withArticle = (name) => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`
+
 export const money = (m, digits = 1) => `${m < 0 ? '−' : ''}£${Math.abs(m).toFixed(digits)}m`

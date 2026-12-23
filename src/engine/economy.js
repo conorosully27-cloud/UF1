@@ -113,10 +113,12 @@ export function roundsLeft(game) {
 
 // Cash at season end if nothing changes. `planned` is what auto-repeating
 // upgrades will cost per round. Excludes sponsor bonuses and crash damage.
-export function forecast(game, planned = 0) {
+export const forecast = (game, planned = 0) => cashAhead(game, planned).at(-1) ?? game.finance.cash
+
+// The same forecast, round by round to the end of the season.
+export function cashAhead(game, planned = 0) {
   let cash = game.finance.cash
-  for (let i = 0; i < roundsLeft(game); i++) cash += perRound(game, i).net - planned
-  return cash
+  return Array.from({ length: roundsLeft(game) }, (_, i) => (cash += perRound(game, i).net - planned))
 }
 
 export function projectedCapSpend(game) {

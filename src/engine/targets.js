@@ -6,6 +6,7 @@ import { PLAYER, ROUNDS, clamp, seasonMetrics, ordinal } from './core.js'
 import { acceptOffer, freeSlots, TIERS, SHAPES } from './sponsors.js'
 import { chassisCap } from './development.js'
 import { earn } from './economy.js'
+import { plural, withArticle } from './util.js'
 import { autoDrivers } from './people.js'
 
 export const LEVELS = {
@@ -73,7 +74,6 @@ function quantileMarks(runs, pick, { lowerBetter = false, floor = null } = {}) {
 }
 
 const round = (x, step) => Math.round(x / step) * step
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 function scaled(base, factors, step, min) {
   const [a, b, c] = factors.map((f) => Math.max(min, round(base * f, step)))
@@ -132,7 +132,7 @@ export function buildOffer(game, runs, yearIncome) {
       case 'podiums': return { name: 'Podium finishes', levels: each((n) => plural(n, 'podium')) }
       case 'pos': return { name: "Constructors' Championship position", levels: each((n) => `${ordinal(n)} or better`) }
       case 'points': return { name: 'Points scored', levels: each((n) => plural(n, 'point')) }
-      case 'ahead': return { name: `Races with a car ahead of a ${rivalName} car`, levels: each((n) => plural(n, 'race')) }
+      case 'ahead': return { name: `Races with a car ahead of ${withArticle(rivalName)} car`, levels: each((n) => plural(n, 'race')) }
       case 'best': return { name: 'Best race finish', levels: each((n) => `${ordinal(n)} or better`) }
       case 'cash': return { name: 'Cash at season end', levels: each((n) => `£${n.toFixed(1)}m`) }
       case 'sponsor': return { name: 'Sponsor fees earned this season', levels: each((n) => `£${n.toFixed(1)}m`) }
