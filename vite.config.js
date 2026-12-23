@@ -11,7 +11,7 @@ export default defineConfig({
       output: { manualChunks: { react: ['react', 'react-dom'] } },
     },
     // The 3D car's file (Car3D, with three.js) is about 550 kB, but it loads
-    // only when the Car tab is opened, so it doesn't slow the game's start.
+    // only with the Car tab and the new-team screen, after the page itself.
     chunkSizeWarningLimit: 600,
   },
 })

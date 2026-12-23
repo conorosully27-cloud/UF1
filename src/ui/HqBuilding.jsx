@@ -11,7 +11,7 @@ const EDGE = 'var(--muted)'
 const SHORT = { designOffice: 'Design', cfd: 'CFD', windTunnel: 'Tunnel', factory: 'Factory', simulator: 'Simulator', raceOps: 'Race ops', commercial: 'Commercial', academy: 'Academy' }
 
 // Rows of lit windows inside a block.
-function Windows({ x, y, w, h, cols, rows, lit = 'var(--accent)' }) {
+function Windows({ x, y, w, h, cols, rows, lit = 'var(--mark)' }) {
   const out = []
   const cw = w / cols
   const rh = h / rows
@@ -27,7 +27,7 @@ const DRAW = {
       <path d={`M${x - 3} ${GROUND - 30} L${x + 22} ${GROUND - 44} L${x + 47} ${GROUND - 30} Z`} fill={EDGE} />
       <Windows x={x + 4} y={GROUND - 26} w={36} h={14} cols={3} rows={1} />
       <line x1={x + 54} x2={x + 54} y1={GROUND} y2={GROUND - 30 - l * 4} stroke={EDGE} strokeWidth="1.5" />
-      <path d={`M${x + 54} ${GROUND - 30 - l * 4} l12 4 l-12 4 Z`} fill="var(--accent)" />
+      <path d={`M${x + 54} ${GROUND - 30 - l * 4} l12 4 l-12 4 Z`} fill="var(--mark)" />
     </>
   ),
   commercial: (x, l) => {
@@ -45,7 +45,7 @@ const DRAW = {
       <>
         <rect x={x} y={GROUND - h} width={92} height={h} fill={WALL} stroke={EDGE} />
         <rect x={x - 4} y={GROUND - h - 6} width={100} height={6} fill={EDGE} />
-        <rect x={x + 30} y={GROUND - h - 20} width={32} height={12} rx="2" fill="var(--accent)" />
+        <rect x={x + 30} y={GROUND - h - 20} width={32} height={12} rx="2" fill="var(--mark)" />
         <Windows x={x + 4} y={GROUND - h + 4} w={84} h={h - 22} cols={6} rows={Math.max(1, l + 1)} />
         <rect x={x + 38} y={GROUND - 16} width={16} height={16} fill={EDGE} />
       </>
@@ -57,7 +57,7 @@ const DRAW = {
       {Array.from({ length: 5 }, (_, i) => (
         <g key={i}>
           <rect x={x + 5 + i * 8} y={GROUND - 38} width={5} height={34} fill={EDGE} opacity="0.5" />
-          {Array.from({ length: Math.min(4, l) }, (_, j) => <circle key={j} cx={x + 7.5 + i * 8} cy={GROUND - 33 + j * 8} r="1.6" fill={(i + j) % 2 ? 'var(--good)' : 'var(--accent)'} />)}
+          {Array.from({ length: Math.min(4, l) }, (_, j) => <circle key={j} cx={x + 7.5 + i * 8} cy={GROUND - 33 + j * 8} r="1.6" fill={(i + j) % 2 ? 'var(--good)' : 'var(--mark)'} />)}
         </g>
       ))}
     </>
@@ -79,7 +79,7 @@ const DRAW = {
       <>
         <rect x={x} y={GROUND - 12} width={2 * r + 8} height={12} fill={WALL} stroke={EDGE} />
         <path d={`M${x + 4} ${GROUND - 12} A${r} ${r} 0 0 1 ${x + 4 + 2 * r} ${GROUND - 12} Z`} fill={WALL} stroke={EDGE} />
-        <path d={`M${x + 4 + r * 0.4} ${GROUND - 12 - r * 0.55} A${r * 0.8} ${r * 0.8} 0 0 1 ${x + 4 + r * 1.2} ${GROUND - 12 - r * 0.9}`} fill="none" stroke="var(--accent)" strokeWidth="2.5" opacity="0.8" />
+        <path d={`M${x + 4 + r * 0.4} ${GROUND - 12 - r * 0.55} A${r * 0.8} ${r * 0.8} 0 0 1 ${x + 4 + r * 1.2} ${GROUND - 12 - r * 0.9}`} fill="none" stroke="var(--mark)" strokeWidth="2.5" opacity="0.8" />
       </>
     )
   },
@@ -92,7 +92,7 @@ const DRAW = {
       <>
         <rect x={x} y={GROUND - 34} width={w} height={34} fill={WALL} stroke={EDGE} />
         <path d={`${roof} Z`} fill={WALL} stroke={EDGE} />
-        {Array.from({ length: teeth }, (_, i) => <rect key={i} x={x + i * 16 + 1} y={GROUND - 45} width={2.5} height={10} fill="var(--accent)" opacity="0.7" />)}
+        {Array.from({ length: teeth }, (_, i) => <rect key={i} x={x + i * 16 + 1} y={GROUND - 45} width={2.5} height={10} fill="var(--mark)" opacity="0.7" />)}
         <rect x={x + w / 2 - 10} y={GROUND - 22} width={20} height={22} fill={EDGE} opacity="0.6" />
       </>
     )
@@ -105,7 +105,7 @@ const DRAW = {
         <rect x={x + 8} y={GROUND - 22} width={34} height={22} fill={EDGE} opacity="0.5" />
         {Array.from({ length: trucks }, (_, i) => (
           <g key={i}>
-            <rect x={x + 56 + i * 30} y={GROUND - 16} width={20} height={12} fill="var(--accent)" />
+            <rect x={x + 56 + i * 30} y={GROUND - 16} width={20} height={12} fill="var(--mark)" />
             <rect x={x + 76 + i * 30} y={GROUND - 12} width={7} height={8} fill={EDGE} />
             <circle cx={x + 61 + i * 30} cy={GROUND - 3} r="2.5" fill={EDGE} /><circle cx={x + 79 + i * 30} cy={GROUND - 3} r="2.5" fill={EDGE} />
           </g>
@@ -147,7 +147,7 @@ export default function HqBuilding({ game }) {
                 </g>
               )}
               <text x={sx + w / 2 - 5} y={GROUND + 20} textAnchor="middle" className="hq-label">{SHORT[id]}</text>
-              {Array.from({ length: 5 }, (_, i) => <circle key={i} cx={sx + w / 2 - 5 + (i - 2) * 9} cy={GROUND + 32} r="3" fill={i < f.level ? 'var(--accent)' : 'none'} stroke={i < f.level ? 'none' : 'var(--line)'} />)}
+              {Array.from({ length: 5 }, (_, i) => <circle key={i} cx={sx + w / 2 - 5 + (i - 2) * 9} cy={GROUND + 32} r="3" fill={i < f.level ? 'var(--mark)' : 'none'} stroke={i < f.level ? 'none' : 'var(--line)'} />)}
             </g>
           )
         })}

@@ -23,20 +23,20 @@ export function DecisionPanel({ game, act, dec = game.decision, heading = "This 
     const o = d[key]
     const chosen = d.resolved && d.choice === key
     return (
-      <div className="panel" style={{ flex: '1 1 320px', borderColor: chosen ? 'var(--good)' : undefined, borderWidth: chosen ? 2 : 1 }}>
-        <b>{key.toUpperCase()}: {o.label}</b>
+      <div className={`choice${chosen ? ' is-chosen' : d.resolved ? ' is-passed' : ''}`}>
+        <h3>{key.toUpperCase()}: {o.label}</h3>
         <p>{o.text}</p>
         {!d.resolved && <button className="primary" onClick={() => choose(key)}>Choose {key.toUpperCase()}</button>}
-        {chosen && <p className="good">Chosen</p>}
+        {chosen && <p className="good"><b>Chosen</b></p>}
       </div>
     )
   }
   return (
     <div className={`panel ${className}`}>
-      <h2 style={{ marginTop: 0 }}>{heading}: {d.title}</h2>
-      <p className="muted">{d.type}</p>
+      <div className="kicker">{heading} · {d.type}</div>
+      <h2>{d.title}</h2>
       <p>{d.text}</p>
-      <div className="row">{option('a')}{option('b')}</div>
+      <div className="choices">{option('a')}{option('b')}</div>
       <p className="muted">What decides it: {d.factors}. Your {ROLES[d.staff]} (rated {d.staffRating}) gives {precision}.</p>
       {d.resolved && d.outcome.filter(Boolean).map((line, i) => <p key={i}><b>Result:</b> {line}</p>)}
     </div>
@@ -83,7 +83,7 @@ export function TargetPicker({ game, onStart, onBack }) {
       {cats.map((c) => (
         <div className="panel" key={c}>
           <h3 style={{ marginTop: 0 }}>{CATEGORIES[c].label}</h3>
-          <table>
+          <div className="scroll"><table>
             <thead><tr><th>Objective</th>{Object.entries(LEVELS).map(([id, l]) => <th key={id}>{l.label} ({l.mult}×)</th>)}</tr></thead>
             <tbody>
               {offer.filter((o) => o.category === c).map((o) => (
@@ -96,7 +96,7 @@ export function TargetPicker({ game, onStart, onBack }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           <p className="muted">Reward if met: {Object.values(LEVELS).map((l) => `${l.label}: ${CATEGORIES[c].reward(l.mult)}, +${l.confidence} owner confidence`).join(' · ')}</p>
         </div>
       ))}
@@ -111,7 +111,7 @@ export function TargetReport({ report }) {
   return (
     <>
       <h3>Season targets{report.sweep ? ': all three met, +3 reputation' : ''}</h3>
-      <table>
+      <div className="scroll"><table>
         <thead><tr><th>Target</th><th>Level</th><th>Mark</th><th>Result</th><th className="n">Owner confidence</th><th>Reward</th></tr></thead>
         <tbody>
           {report.report.map((r, i) => (
@@ -119,7 +119,7 @@ export function TargetReport({ report }) {
               <td className="n">{r.confidence > 0 ? '+' : ''}{r.confidence}</td><td>{r.reward || '—'}</td></tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
     </>
   )
 }
@@ -131,7 +131,7 @@ export function TargetsTab({ game }) {
       <h2>Season targets</h2>
       <p>Owner confidence <b>{game.confidence.toFixed(0)}</b> of 100. If it reaches zero an investor steps in, as with running out of cash.</p>
       {progress.length === 0 ? <p className="muted">Targets are set in pre-season, just before the first race.</p> : (
-        <table>
+        <div className="scroll"><table>
           <thead><tr><th>Category</th><th>Target</th><th>Level</th><th>Mark</th><th>So far</th><th>Status</th></tr></thead>
           <tbody>
             {progress.map((t, i) => (
@@ -141,7 +141,7 @@ export function TargetsTab({ game }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {(game.bonus.capacity > 0 || game.bonus.sponsor > 0) && (
         <p>Active this season: {game.bonus.capacity > 0 && <>+{(game.bonus.capacity * 100).toFixed(0)}% engineering capacity </>}{game.bonus.sponsor > 0 && <>sponsor offers worth {(game.bonus.sponsor * 100).toFixed(1)}% more</>}</p>

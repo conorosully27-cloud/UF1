@@ -60,7 +60,7 @@ export function ChampionshipChart({ game }) {
   const x = (k) => L + (k * (W - L - R)) / ROUNDS
   const y = (v) => H - B - (v / top) * (H - T - B)
   const line = (id) => tables.map((_, k) => `${x(k).toFixed(1)},${y(pts(k, id)).toFixed(1)}`).join(' ')
-  const me = 'var(--accent)'
+  const me = 'var(--mark)'
   const them = rival ? teamColor(game, rival) : null
   const ticks = []
   for (let v = 0; v <= top; v += step) ticks.push(v)
@@ -137,8 +137,8 @@ export function CashChart({ game, planned = 0 }) {
     <div className="panel">
       <div className="kicker">Cash through the season</div>
       <div className="legend" style={{ margin: '6px 0' }}>
-        <span style={{ '--c': 'var(--accent)' }}>After each round</span>
-        <span className="dashed" style={{ '--c': 'var(--accent)' }}>Forecast if nothing changes</span>
+        <span style={{ '--c': 'var(--mark)' }}>After each round</span>
+        <span className="dashed" style={{ '--c': 'var(--mark)' }}>Forecast if nothing changes</span>
       </div>
       <div ref={ref} style={{ position: 'relative' }}>
         <svg className="chart" viewBox={`0 0 ${W} ${H}`} {...events} role="img" aria-label={`Cash through the season: ${money(game.finance.cash, 1)} now, ${money(end.cash, 1)} forecast at the end`}>
@@ -148,11 +148,11 @@ export function CashChart({ game, planned = 0 }) {
           <text x={W - R} y={y(OVERDRAFT) - 4} textAnchor="end">Overdraft limit</text>
           <text x={L} y={H - 6}>Start</text>
           <text x={W - R} y={H - 6} textAnchor="end">Round {ROUNDS}</text>
-          {actual.length > 1 && <polyline points={path(actual)} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" />}
-          {ahead.length > 1 && <polyline points={path(ahead)} fill="none" stroke="var(--accent)" strokeWidth="2" strokeDasharray="5 4" strokeLinejoin="round" />}
-          <circle cx={x(done)} cy={y(game.finance.cash)} r="4" fill="var(--accent)" stroke="var(--panel)" strokeWidth="2" />
+          {actual.length > 1 && <polyline points={path(actual)} fill="none" stroke="var(--mark)" strokeWidth="2" strokeLinejoin="round" />}
+          {ahead.length > 1 && <polyline points={path(ahead)} fill="none" stroke="var(--mark)" strokeWidth="2" strokeDasharray="5 4" strokeLinejoin="round" />}
+          <circle cx={x(done)} cy={y(game.finance.cash)} r="4" fill="var(--mark)" stroke="var(--panel)" strokeWidth="2" />
           {hp && <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} stroke="var(--muted)" strokeWidth="1" />}
-          {hp && <circle cx={x(hover)} cy={y(hp.cash)} r="4" fill="var(--accent)" stroke="var(--panel)" strokeWidth="2" />}
+          {hp && <circle cx={x(hover)} cy={y(hp.cash)} r="4" fill="var(--mark)" stroke="var(--panel)" strokeWidth="2" />}
         </svg>
         {hp && (
           <div className="tip" style={{ left: `${(x(hover) / W) * 100}%`, top: 0 }}>

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { buildCar, styleCar, disposeCar } from './carModel.js'
 
-// The 3D car (carModel.js), loaded only with the Car tab. Drag to turn it,
+// The 3D car (carModel.js), loaded only with the Car tab and the new-team screen. Drag to turn it,
 // pinch or scroll to zoom, tap a part to pick its rating, or pick a set view.
 // From three-quarters it turns slowly on its own until touched, and again a
 // few seconds after; it only draws while on screen. A rival's car can stand

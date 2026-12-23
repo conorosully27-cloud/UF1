@@ -8,6 +8,7 @@ import { objectivesNow, incidentDue, resolveIncident } from '../engine/live.js'
 import { DecisionPanel } from './M3Ui.jsx'
 import { carCode, driverColor, teamColor } from './format.js'
 import Face from './Face.jsx'
+import { Icon } from './parts.jsx'
 
 export const SLICKS = ['S', 'M', 'H']
 
@@ -15,7 +16,7 @@ export const WING_LABELS = ['Low drag', 'Low', 'Medium', 'High', 'High downforce
 
 export const CALL_KINDS = { red: 'red flag', sc: 'safety car', vsc: 'virtual safety car', plan: 'pit window', cliff: 'tyres', rain: 'weather', drying: 'weather', damage: 'damage', 'compound rule': 'tyre rules', undercut: 'undercut', teammates: 'team orders' }
 
-export const COND = { dry: '☀ Dry', damp: '🌦 Damp', wet: '🌧 Wet' }
+export const COND = { dry: <><Icon name="dry" size={14} /> Dry</>, damp: <><Icon name="damp" size={14} /> Damp</>, wet: <><Icon name="wet" size={14} /> Wet</> }
 
 export const SPEEDS = [1, 2, 4, 8, 16] // at 1x a lap takes LAP_SECONDS (5 s)
 

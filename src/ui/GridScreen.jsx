@@ -42,7 +42,7 @@ export function GridScreen({ game, act }) {
   const wetStart = st.cond[0] !== 'dry'
   return (
     <div>
-      <Head title={st.track.name} chip={`Race ${COND[st.cond[0]]}`} right="On the grid" game={game} />
+      <Head title={st.track.name} chip={<>Race {COND[st.cond[0]]}</>} right="On the grid" game={game} />
       <Incident game={game} act={act} />
       <div className="race-grid">
         <section className="panel flush"><h3>Qualifying</h3><QualiTower game={game} st={st} /></section>

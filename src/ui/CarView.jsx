@@ -94,6 +94,16 @@ function Detail({ p }) {
   )
 }
 
+// The car as painted, before the team exists: the founding screen's picture.
+const PLAIN = { tiers: {}, decals: {} }
+const nothing = () => {}
+export function CarPreview({ color, accent }) {
+  const webgl = useMemo(hasWebGL, [])
+  const props = { color, accent, states: {}, selected: null, onSelect: nothing }
+  const flat = <CarFlat {...props} />
+  return webgl ? <Suspense fallback={flat}><Car3D {...props} ink={onColor(color)} look={PLAIN} rival={null} /></Suspense> : flat
+}
+
 export default function CarView({ game }) {
   const states = partStates(game)
   const [selected, setSelected] = useState(null)

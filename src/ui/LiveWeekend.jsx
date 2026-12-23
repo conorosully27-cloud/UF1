@@ -44,7 +44,7 @@ export function Debrief({ game, result }) {
   const values = fresh ? d.values : []
   const net = values.reduce((s, v) => s + v.places, 0)
   return (
-    <div className="panel">
+    <div className="panel debrief">
       <div className="kicker">Debrief · round {result.round + 1}</div>
       <div className="tiles">
         {mine.map((r) => {
@@ -58,7 +58,7 @@ export function Debrief({ game, result }) {
             </div>
           )
         })}
-        {money && <div className="tile"><div className="kicker">Money</div><div className={`big ${money.net < 0 ? 'bad' : ''}`}>{money.net < 0 ? '−' : '+'}£{Math.abs(money.net).toFixed(1)}m</div></div>}
+        {money && <div className="tile dmoney"><div className="kicker">Money</div><div className={`big ${money.net < 0 ? 'bad' : ''}`}>{money.net < 0 ? '−' : '+'}£{Math.abs(money.net).toFixed(1)}m</div></div>}
       </div>
       {result.objectives?.length > 0 && (
         <div className="chips" style={{ margin: '8px 0' }}>

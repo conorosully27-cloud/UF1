@@ -1,15 +1,17 @@
 import React from 'react'
+import { TeamName } from './parts.jsx'
 import { TRACK_BY_ID } from '../engine/data/tracks.js'
 import { PLAYER } from '../engine/game.js'
 import { lapTime, gap, raceGap, ordinal, driverColor } from './format.js'
 
+export const overtakingText = (track) => (track.overtaking >= 0.75 ? 'Very hard' : track.overtaking >= 0.5 ? 'Hard' : track.overtaking >= 0.35 ? 'Average' : 'Easy')
+
 export function TrackLine({ track }) {
   const w = track.w
-  const ot = track.overtaking >= 0.75 ? 'very hard' : track.overtaking >= 0.5 ? 'hard' : track.overtaking >= 0.35 ? 'average' : 'easy'
   return (
     <span className="muted">
       {track.type} track · Aero {Math.round(w.aero * 100)}% / Chassis {Math.round(w.chassis * 100)}% / Power {Math.round(w.power * 100)}% ·
-      overtaking {ot} · {track.laps} laps
+      overtaking {overtakingText(track).toLowerCase()} · {track.laps} laps
     </span>
   )
 }
@@ -42,7 +44,6 @@ function PlayerBreakdown({ game, result }) {
 export default function WeekendReport({ game, result }) {
   const track = TRACK_BY_ID[result.trackId]
   const nameOf = (id) => game.drivers[id]?.name ?? id
-  const teamOf = (id) => game.teams[id]?.name ?? id
   // Routine stops by other teams are left out; yours, slow stops and everything else stay.
   const mine = (e) => e.ids.some((id) => result.race.find((r) => r.id === id)?.teamId === PLAYER)
   const events = result.events.filter((e) => e.type !== 'pit' || mine(e) || e.text.startsWith('Slow'))
@@ -65,7 +66,7 @@ export default function WeekendReport({ game, result }) {
             <tbody>
               {result.race.map((r) => (
                 <tr key={r.id} className={r.teamId === PLAYER ? 'me' : ''} style={r.teamId === PLAYER ? { '--dc': driverColor(game, r.id) } : undefined}>
-                  <td className="n">{r.pos}</td><td>{nameOf(r.id)}</td><td>{teamOf(r.teamId)}</td><td className="n">{r.grid}</td>
+                  <td className="n">{r.pos}</td><td>{nameOf(r.id)}</td><td><TeamName game={game} id={r.teamId} /></td><td className="n">{r.grid}</td>
                   <td>{raceGap(r)}{r.penalty > 0 ? ` (incl. ${r.penalty} s penalty)` : ''}</td><td className="n">{r.points || ''}</td>
                 </tr>
               ))}
@@ -79,7 +80,7 @@ export default function WeekendReport({ game, result }) {
             <tbody>
               {result.quali.map((q) => (
                 <tr key={q.id} className={q.teamId === PLAYER ? 'me' : ''} style={q.teamId === PLAYER ? { '--dc': driverColor(game, q.id) } : undefined}>
-                  <td className="n">{q.pos}</td><td>{nameOf(q.id)}{q.error ? ' *' : ''}</td><td>{teamOf(q.teamId)}</td><td>{q.session && q.session < 3 ? `Q${q.session}` : ''}</td>
+                  <td className="n">{q.pos}</td><td>{nameOf(q.id)}{q.error ? ' *' : ''}</td><td><TeamName game={game} id={q.teamId} /></td><td>{q.session && q.session < 3 ? `Q${q.session}` : ''}</td>
                   <td className="n">{lapTime(q.time)}</td><td className="n">{q.session && q.session < 3 ? '' : gap(q.gap)}</td><td className="n">{q.grid}</td>
                 </tr>
               ))}

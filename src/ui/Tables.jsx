@@ -2,23 +2,26 @@ import React, { useState } from 'react'
 import { getStandings, paceTable, PLAYER, overall } from '../engine/game.js'
 import { TRACK_BY_ID } from '../engine/data/tracks.js'
 import WeekendReport from './Weekend.jsx'
-import { ordinal } from './format.js'
+import { ordinal, teamColor } from './format.js'
+import { TeamName } from './parts.jsx'
+import { TowerFace } from './weekendParts.jsx'
 import { ChampionshipChart } from './Charts.jsx'
 
 export function Standings({ game }) {
   const st = getStandings(game)
+  const top = Math.max(1, ...st.constructors.map((c) => c.points))
   return (
     <>
     <ChampionshipChart game={game} />
-    <div className="row">
+    <div className="split">
       <div className="scroll">
         <h2>Constructors</h2>
         <table>
-          <thead><tr><th className="n">Pos</th><th>Team</th><th className="n">Points</th><th className="n">Best</th></tr></thead>
+          <thead><tr><th className="n">Pos</th><th>Team</th><th className="points"><span className="sr">Points, as a bar</span></th><th className="n">Points</th><th className="n">Best</th></tr></thead>
           <tbody>
             {st.constructors.map((c, i) => (
               <tr key={c.id} className={c.id === PLAYER ? 'me' : ''}>
-                <td className="n">{i + 1}</td><td>{c.name}</td><td className="n">{c.points}</td><td className="n">{c.best ? ordinal(c.best) : '—'}</td>
+                <td className="n">{i + 1}</td><td><TeamName game={game} id={c.id} /></td><td className="points"><i style={{ width: `${(100 * c.points) / top}%`, background: teamColor(game, c.id) }} /></td><td className="n"><b>{c.points}</b></td><td className="n">{c.best ? ordinal(c.best) : '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -31,7 +34,7 @@ export function Standings({ game }) {
           <tbody>
             {st.drivers.map((d, i) => (
               <tr key={d.id} className={d.teamId === PLAYER ? 'me' : ''}>
-                <td className="n">{i + 1}</td><td>{d.name}</td><td>{game.teams[d.teamId].name}</td><td className="n">{d.points}</td>
+                <td className="n">{i + 1}</td><td><span className="facename"><TowerFace game={game} id={d.id} teamId={d.teamId} />{d.name}</span></td><td><TeamName game={game} id={d.teamId} /></td><td className="n"><b>{d.points}</b></td>
                 <td className="n">{d.wins || ''}</td><td className="n">{d.podiums || ''}</td><td className="n">{d.best ? ordinal(d.best) : '—'}</td>
               </tr>
             ))}
@@ -98,7 +101,7 @@ export function Grid({ game }) {
           <tbody>
             {pace.map((r) => (
               <tr key={r.id} className={r.id === PLAYER ? 'me' : ''}>
-                <td>{r.name}</td><td>{game.suppliers[game.teams[r.id].supplier].name}</td>
+                <td><TeamName game={game} id={r.id} /></td><td>{game.suppliers[game.teams[r.id].supplier].name}</td>
                 <td className="n">{r.car.aero.toFixed(1)}</td><td className="n">{r.car.chassis.toFixed(1)}</td><td className="n">{r.car.power.toFixed(0)}</td>
                 <td className="n">{r.car.reliability.toFixed(1)}</td><td className="n">{r.car.tyreCare.toFixed(1)}</td>
                 <td className="n">{r.gap === 0 ? '—' : `+${r.gap.toFixed(2)} s`}</td>
@@ -115,7 +118,7 @@ export function Grid({ game }) {
           <tbody>
             {drivers.map((d) => (
               <tr key={d.id} className={d.teamId === PLAYER ? 'me' : ''}>
-                <td>{d.name}{game.reserve === d.id ? ' (reserve)' : ''}</td><td>{game.teams[d.teamId].name}</td><td className="n">{d.age}</td><td className="n">{overall(d)}</td>
+                <td>{d.name}{game.reserve === d.id ? ' (reserve)' : ''}</td><td><TeamName game={game} id={d.teamId} /></td><td className="n">{d.age}</td><td className="n">{overall(d)}</td>
                 <td className="n">{d.pace}</td><td className="n">{d.racecraft}</td><td className="n">{d.consistency}</td><td className="n">{d.wet}</td><td className="n">{d.feedback}</td><td className="n">{d.marketability}</td>
                 <td className="n">{d.contract?.expired ? 'expired' : d.contract ? `${d.contract.years} yr` : '—'}</td><td className="n">{d.career?.starts ?? 0}</td><td className="n">{d.career?.wins || ''}</td><td className="n">{d.career?.titles || ''}</td>
               </tr>

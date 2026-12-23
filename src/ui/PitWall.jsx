@@ -1,25 +1,67 @@
-import React, { useState } from 'react'
-import { PLAYER } from '../engine/game.js'
-import { rivalTracker } from '../engine/highlights.js'
+import React, { useEffect, useRef, useState } from 'react'
+import { PLAYER, currentTrack } from '../engine/game.js'
+import { rivalTracker, trackOutlook } from '../engine/highlights.js'
 import { TRACK_BY_ID } from '../engine/data/tracks.js'
 import { teamColor, ordinal } from './format.js'
 import TrackOutline from './TrackOutline.jsx'
+import { TeamName } from './parts.jsx'
+import { overtakingText } from './Weekend.jsx'
+
+// The next race: the circuit, what it asks of the car and how yours stands there.
+export function NextRace({ game, children }) {
+  const track = currentTrack(game)
+  const { here, best, teams } = trackOutlook(game)
+  return (
+    <section className="panel next">
+      <div className="next-map"><TrackOutline id={track.id} lap title={`${track.name} circuit`} /></div>
+      <div className="next-body">
+        <p className="next-round">Round {game.round + 1} of {game.calendar.length}{track.country !== track.name && <> · {track.country}</>}</p>
+        <h2 className="next-name">{track.name}</h2>
+        <dl className="facts">
+          <div><dt>Your car here</dt><dd>{ordinal(here.rank)} <small>of {teams}</small></dd></div>
+          <div><dt>Overtaking</dt><dd>{overtakingText(track)}</dd></div>
+          <div><dt>Laps</dt><dd>{track.laps}</dd></div>
+        </dl>
+        <div className="asks" role="img" aria-label={`This ${track.type} track is ${Math.round(track.w.aero * 100)}% Aero, ${Math.round(track.w.chassis * 100)}% Chassis and ${Math.round(track.w.power * 100)}% Power`}>
+          {[['aero', 'Aero'], ['chassis', 'Chassis'], ['power', 'Power']].map(([k, label]) => <span key={k} className={`ask-${k}`} style={{ flexGrow: track.w[k] }}><i />{label} {Math.round(track.w[k] * 100)}%</span>)}
+        </div>
+        {best && (
+          <p className="muted">
+            {best.rank < here.rank ? <>Your best chance still to come is <b>{best.name}</b>, where the car is {ordinal(best.rank)}.</>
+              : best.rank === here.rank && best.gap < here.gap ? <>Of the races to come, the car gets closest to the next one up at <b>{best.name}</b>.</>
+                : 'No race still to come suits the car better.'}
+          </p>
+        )}
+        {children}
+      </div>
+    </section>
+  )
+}
 
 // The season so far, round by round: best finish, or what is still to come.
 export function CalendarStrip({ game }) {
+  // On a phone the strip scrolls sideways: start it at the next race.
+  const strip = useRef(null)
+  useEffect(() => {
+    const el = strip.current
+    const next = el?.querySelector('.is-next')
+    if (next) el.scrollLeft = next.offsetLeft - el.offsetLeft - 12
+  }, [game.round])
   return (
-    <div className="chips" style={{ margin: '8px 0' }}>
+    <ol className="calendar" ref={strip}>
       {game.calendar.map((id, i) => {
         const res = game.results.find((r) => r.round === i)
         const best = res ? Math.min(...res.race.filter((r) => r.teamId === PLAYER).map((r) => (r.status === 'dnf' ? 99 : r.pos))) : null
         const next = i === game.round && game.phase === 'season'
         return (
-          <span key={id} className={`chip${best && best <= 10 ? ' ok' : ''}`} style={next ? { borderColor: 'var(--accent)', color: 'var(--text)' } : undefined} title={TRACK_BY_ID[id].name}>
-            <TrackOutline id={id} size={16} title={TRACK_BY_ID[id].name} />{TRACK_BY_ID[id].name} {res ? <b>{best === 99 ? 'DNF' : `P${best}`}</b> : next ? '◀ next' : ''}
-          </span>
+          <li key={id} className={next ? 'is-next' : res ? `is-run${best <= 10 ? ' is-points' : ''}` : ''} title={TRACK_BY_ID[id].name}>
+            <TrackOutline id={id} size={24} title={TRACK_BY_ID[id].name} />
+            <span>{TRACK_BY_ID[id].name}</span>
+            <b>{res ? (best === 99 ? 'DNF' : `P${best}`) : next ? 'Next' : ''}</b>
+          </li>
         )
       })}
-    </div>
+    </ol>
   )
 }
 
@@ -36,9 +78,7 @@ export function RivalCard({ game }) {
   return (
     <div className="panel">
       <div className="kicker">Your rival this season</div>
-      <h2 style={{ margin: '2px 0 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ width: 4, height: 18, borderRadius: 2, background: teamColor(game, r.rival) }} />{r.name}
-      </h2>
+      <h2 style={{ margin: '4px 0 10px' }}><TeamName game={game} id={r.rival} /></h2>
       {n === 0 ? <p className="muted">They finished just ahead of you last year. Beat them this season.</p> : (
         <div className="h2h">
           <span className="l muted">{game.teams[PLAYER].name}</span><span /><span className="muted">{r.name}</span>
@@ -73,7 +113,7 @@ export function GapChart({ game }) {
   const ticks = []
   for (let v = 0; v <= max + 1e-9; v += max > 2 ? 1 : 0.5) ticks.push(v)
   const rival = game.lastStandings[game.lastStandings.indexOf(PLAYER) - 1]
-  const me = 'var(--accent)'
+  const me = 'var(--mark)'
   const them = rival ? teamColor(game, rival) : 'var(--muted)'
   const seasons = h.map((p, i) => (i > 0 && p.season !== h[i - 1].season ? i : null)).filter((i) => i !== null)
   const pick = (e) => {

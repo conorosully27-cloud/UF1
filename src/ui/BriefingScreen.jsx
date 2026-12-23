@@ -20,13 +20,13 @@ export function Briefing({ game, act }) {
     <div>
       <Head title={track.name} chip={`Round ${game.round + 1} of ${game.calendar.length}`} right="Briefing" />
       <Incident game={game} act={act} />
-      <div className="brief-track">
-        <TrackOutline id={track.id} size={150} speed title={`${track.name}, coloured by speed`} />
-        <div>
-          <p><TrackLine track={track} /></p>
-          <p className="muted small"><span className="speed-key" /> Slow corners to fast straights ({SPEED_RANGE[0]} to {SPEED_RANGE[1]} km/h)</p>
-        </div>
+      <div className="brief">
+      <div className="panel brief-track">
+        <TrackOutline id={track.id} size={400} speed title={`${track.name}, coloured by speed`} />
+        <p className="muted small"><span className="speed-key" /> Slow corners to fast straights ({SPEED_RANGE[0]} to {SPEED_RANGE[1]} km/h)</p>
       </div>
+      <div>
+      <p><TrackLine track={track} /></p>
       <div className="tiles">
         {f.practice != null && <div className="tile"><div className="kicker">Rain · practice</div><div className="big">{f.practice}%</div></div>}
         <div className="tile"><div className="kicker">Rain · qualifying</div><div className="big">{f.quali}%</div></div>
@@ -39,6 +39,8 @@ export function Briefing({ game, act }) {
       <div className="panel">
         <div className="kicker">Objectives</div>
         <ul className="plain">{w.objectives.map((o, i) => <li key={i}>{o.text}</li>)}</ul>
+      </div>
+      </div>
       </div>
       {!practice && <p className="muted small">The engineers set the cars up: practice is off in the settings.</p>}
       <fieldset className="controls" disabled={!!incidentDue(game)}>

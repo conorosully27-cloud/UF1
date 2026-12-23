@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { newGame, startSeason, simulateRound, endSeason, prepareTargets, backToPreseason, currentTrack, year, playerPosition, overall, PLAYER, SAVE_VERSION, migrateSave } from './engine/game.js'
+import { newGame, startSeason, simulateRound, endSeason, prepareTargets, backToPreseason, year, playerPosition, overall, PLAYER, SAVE_VERSION, migrateSave } from './engine/game.js'
 import { forecast } from './engine/economy.js'
 import { plannedSpendPerRound, tighteningPlan, AREAS } from './engine/development.js'
 import NewGame, { LiveryPicker } from './ui/NewGame.jsx'
-import WeekendReport, { TrackLine } from './ui/Weekend.jsx'
+import WeekendReport from './ui/Weekend.jsx'
 import { Standings, Results, Grid } from './ui/Tables.jsx'
 import CarTab from './ui/CarTab.jsx'
 import HqTab from './ui/HqTab.jsx'
@@ -12,15 +12,16 @@ import { DecisionPanel, DecisionLog, TargetPicker, TargetReport, TargetsTab } fr
 import DriversTab, { Approaches, MarketStatus } from './ui/Drivers.jsx'
 import HonoursTab from './ui/Honours.jsx'
 import LiveWeekend, { Debrief } from './ui/LiveWeekend.jsx'
-import { CalendarStrip, RivalCard, GapChart } from './ui/PitWall.jsx'
+import { CalendarStrip, NextRace, RivalCard, GapChart } from './ui/PitWall.jsx'
 import { beginWeekend, weekendActive } from './engine/live.js'
 import { PLAYER_COLORS } from './engine/data/teams.js'
 import { MomentContext, MomentLayer, useMoments } from './ui/Moments.jsx'
 import { resultMoments, deciderMoment, titleFightMoment, ownerMoment, redMoment, crisisMoment, signedMoment, leftMoment, sponsorMoment } from './ui/raceMoments.js'
-import { titleDecider, titleFight, trackOutlook } from './engine/highlights.js'
+import { titleDecider, titleFight } from './engine/highlights.js'
 import { deferredIncident } from './engine/decisions.js'
 import { seatsReady } from './engine/people.js'
 import { ordinal, money, onColor } from './ui/format.js'
+import { Icon } from './ui/parts.jsx'
 import Todo from './ui/Todo.jsx'
 import Badge from './ui/Badge.jsx'
 import { livery } from './ui/livery.js'
@@ -94,19 +95,8 @@ function LastSeason({ game }) {
   )
 }
 
-function Outlook({ game }) {
-  const { here, best, teams } = trackOutlook(game)
-  return (
-    <p>
-      On pace your car is <b>{ordinal(here.rank)}</b> of {teams} here.
-      {best && (best.rank < here.rank ? <> Your best chance still to come is <b>{best.name}</b>, where it is {ordinal(best.rank)}.</> : best.rank === here.rank && best.gap < here.gap ? <> Of the races to come, it gets closest to the next car up at <b>{best.name}</b>.</> : <> No race still to come suits it better.</>)}
-    </p>
-  )
-}
-
 function Home({ game, act, last, setTab }) {
   const moments = useMoments()
-  const track = currentTrack(game)
   if (game.phase === 'preseason') {
     const expired = game.teams[PLAYER].drivers.map((id) => game.drivers[id]).filter((d) => d.contract?.expired)
     return (
@@ -167,14 +157,10 @@ function Home({ game, act, last, setTab }) {
   const goQuick = <button className={live ? 'ghost' : 'primary'} disabled={waiting} onClick={quickSim}>{live ? 'Quick sim this one' : 'Simulate the weekend'}</button>
   return (
     <div>
-      {last && <Debrief game={game} result={last} />}
       {game.finance.cash < 0 && <OverdraftNotice game={game} />}
-      <div className="panel">
-        <div className="kicker">Next: round {game.round + 1} of {game.calendar.length}</div>
-        <h2 style={{ margin: '2px 0 4px' }}>{track.name}, {track.country}</h2>
-        <p><TrackLine track={track} /></p>
-        <Outlook game={game} />
-        <CalendarStrip game={game} />
+      <div className="dash">
+      <div className="dash-main">
+      <NextRace game={game}>
         {!live && (
           <p>
             <label>Race approach{' '}
@@ -194,16 +180,22 @@ function Home({ game, act, last, setTab }) {
           </p>
         )}
         {game.tighteningKnown && <p>Next winter's rule change will hit <b>{AREAS[tighteningPlan(game)].label}</b> hardest.</p>}
-        <div className="row" style={{ gap: 8 }}>{live ? <>{goLive}{goQuick}</> : <>{goQuick}{goLive}</>}</div>
+        <div className="actions">{live ? <>{goLive}{goQuick}</> : <>{goQuick}{goLive}</>}</div>
         {waiting && <p className="muted">Make this round's decision first.</p>}
-      </div>
+      </NextRace>
       {!deferred && <DecisionPanel game={game} act={act} />}
-      <Todo game={game} setTab={setTab} />
       <div className="cols">
         <RivalCard game={game} />
         <GapChart game={game} />
       </div>
-      <News game={game} />
+      </div>
+      <div className="dash-side">
+        {last && <Debrief game={game} result={last} />}
+        <Todo game={game} setTab={setTab} />
+        <News game={game} />
+      </div>
+      </div>
+      <CalendarStrip game={game} />
       {last && <WeekendReport game={game} result={last} />}
     </div>
   )
@@ -268,14 +260,19 @@ function SaveTab({ game, setGame, save }) {
   )
 }
 
-// Five sections, each with its own tabs (RACE_WEEKEND.md, W2). Save and settings sit behind the menu.
+function Stat({ label, bad, wide, children }) {
+  return <div className={`stat${wide ? ' wide' : ''}`}><span>{label}</span><b className={bad ? 'bad' : ''}>{children}</b></div>
+}
+
+// Five sections, each with its own tabs (RACE_WEEKEND.md, W2). On a wide
+// screen the sidebar lists them all; on a phone save and settings sit behind the menu button.
 const SECTIONS = [
-  { id: 'race', label: 'Race', ico: '🏁', tabs: [['home', 'Pit wall'], ['decisions', 'Decisions']] },
-  { id: 'car', label: 'Car', ico: '🔧', tabs: [['car', 'Car']] },
-  { id: 'team', label: 'Team', ico: '👥', tabs: [['drivers', 'Drivers'], ['hq', 'Staff and HQ'], ['team', 'Power unit']] },
-  { id: 'business', label: 'Business', ico: '💷', tabs: [['commercial', 'Sponsors'], ['finance', 'Finance'], ['targets', 'Targets']] },
-  { id: 'season', label: 'Season', ico: '🏆', tabs: [['standings', 'Standings'], ['results', 'Results'], ['grid', 'Grid'], ['honours', 'Honours']] },
-  { id: 'menu', label: 'Menu', ico: '⚙', tabs: [['settings', 'Settings'], ['save', 'Save']], hidden: true },
+  { id: 'race', label: 'Race', tabs: [['home', 'Pit wall'], ['decisions', 'Decisions']] },
+  { id: 'car', label: 'Car', tabs: [['car', 'Car']] },
+  { id: 'team', label: 'Team', tabs: [['drivers', 'Drivers'], ['hq', 'Staff and HQ'], ['team', 'Power unit']] },
+  { id: 'business', label: 'Business', tabs: [['commercial', 'Sponsors'], ['finance', 'Finance'], ['targets', 'Targets']] },
+  { id: 'season', label: 'Season', tabs: [['standings', 'Standings'], ['results', 'Results'], ['grid', 'Grid'], ['honours', 'Honours']] },
+  { id: 'menu', label: 'Menu', tabs: [['settings', 'Settings'], ['save', 'Save']], hidden: true },
 ]
 const sectionOf = (tab) => SECTIONS.find((s) => s.tabs.some(([id]) => id === tab))
 
@@ -295,6 +292,7 @@ export default function App() {
   const [theme, setThemeState] = useState(loadTheme)
   const setTheme = (t) => { setThemeState(t); try { localStorage.setItem(THEME_KEY, t) } catch { /* not saved: fine */ } }
   const accent = game?.teams[PLAYER].color ?? '#ff5a36'
+  const second = game ? livery(game.teams[PLAYER]).accent : '#ffffff'
   const racing = !!game && weekendActive(game) && tab === 'home'
   // Moments queue up and play one at a time over whatever screen is showing.
   const [moments, setMoments] = useState([])
@@ -326,8 +324,14 @@ export default function App() {
     root.dataset.theme = theme
     root.style.setProperty('--accent', accent)
     root.style.setProperty('--on-accent', onColor(accent))
+    root.style.setProperty('--accent-2', second)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', accent)
     document.body.classList.toggle('racing', racing)
-  }, [theme, accent, racing])
+  }, [theme, accent, second, racing])
+
+  // Each screen, and each day of a race weekend, starts at its top.
+  const day = game?.weekend?.phase
+  useEffect(() => { window.scrollTo(0, 0) }, [tab, day])
 
   if (!game) {
     return (
@@ -371,30 +375,40 @@ export default function App() {
   return (
     <MomentContext.Provider value={momentApi}>
     <MomentLayer queue={moments} onDone={momentDone} />
-    <div className="app">
+    <div className="shell">
+      <aside className="side">
+        <div className="brand">
+          <Badge team={team} size={44} />
+          <h1>{team.name}</h1>
+          <button className="menu" aria-label="Settings and save" onClick={() => setTab('settings')}><Icon name="menu" size={20} /></button>
+        </div>
+        <nav className="nav" aria-label="Main">
+          {SECTIONS.map((s) => (
+            <div key={s.id} className={`nav-group${s.hidden ? ' nav-extra' : ''}`}>
+              <button className={`nav-sec${section.id === s.id ? ' on' : ''}${s.tabs.length > 1 ? '' : ' alone'}`} onClick={() => setTab(s.tabs[0][0])}>
+                <Icon name={s.id} size={20} />{s.label}{s.id === 'race' && alert && <span className="dot" />}
+              </button>
+              {s.tabs.length > 1 && <div className="nav-tabs">{s.tabs.map(([id, label]) => <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>)}</div>}
+            </div>
+          ))}
+        </nav>
+      </aside>
+      <main className="app">
       <div className="top">
-        <h1 className="badged"><Badge team={team} size={26} />{team.name}</h1>
-        <span className="stat"><b>{year(game)}</b></span>
-        <span className="stat">{game.phase === 'season' ? <>Round <b>{game.round + 1}</b>/{game.calendar.length}</> : game.phase === 'seasonEnd' ? 'Season complete' : 'Pre-season'}</span>
-        <span className="stat">Champ. <b>{game.results.length ? ordinal(playerPosition(game)) : '—'}</b></span>
-        <span className="stat">Cash <b className={game.finance.cash < 0 ? 'bad' : ''}>{money(game.finance.cash)}</b></span>
-        <span className="stat wide">Forecast <b className={endCash < 0 ? 'bad' : ''}>{money(endCash)}</b></span>
-        <span className="stat wide">Reputation <b>{game.reputation.toFixed(0)}</b></span>
-        <span className="stat">Owner <b>{game.confidence.toFixed(0)}</b></span>
-        <button className="menu ghost" aria-label="Settings and save" onClick={() => setTab('settings')}>⚙</button>
+        <Stat label="Season">{year(game)}</Stat>
+        <Stat label="Round">{game.phase === 'season' ? <>{game.round + 1}<small> / {game.calendar.length}</small></> : game.phase === 'seasonEnd' ? 'Complete' : 'Pre-season'}</Stat>
+        <Stat label="Championship">{game.results.length ? ordinal(playerPosition(game)) : '—'}</Stat>
+        <Stat label="Cash" bad={game.finance.cash < 0}>{money(game.finance.cash)}</Stat>
+        <Stat label="At season end" bad={endCash < 0} wide>{money(endCash)}</Stat>
+        <Stat label="Reputation" wide>{game.reputation.toFixed(0)}</Stat>
+        <Stat label="Owner">{game.confidence.toFixed(0)}<small> / 100</small></Stat>
       </div>
-      <nav className="nav">
-        {SECTIONS.filter((s) => !s.hidden).map((s) => (
-          <button key={s.id} className={section.id === s.id ? 'on' : ''} onClick={() => setTab(s.tabs[0][0])}>
-            <span className="ico">{s.ico}</span>{s.label}{s.id === 'race' && alert && <span className="dot" />}
-          </button>
-        ))}
-      </nav>
       {section.tabs.length > 1 && (
         <div className="subtabs">{section.tabs.map(([id, label]) => <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}</div>
       )}
       {error && <div className="err">{error}</div>}
       {unsaved && <div className="err">This browser is not saving the game: its storage is full or turned off. <button onClick={() => setTab('save')}>Export the save</button> to keep your progress.</div>}
+      <div className="screen" key={tab}>
       {tab === 'home' && <Home game={game} act={act} last={last} setTab={setTab} />}
       {tab === 'car' && <CarTab game={game} act={act} />}
       {tab === 'hq' && <HqTab game={game} act={act} />}
@@ -410,6 +424,8 @@ export default function App() {
       {tab === 'honours' && <HonoursTab game={game} />}
       {tab === 'save' && <SaveTab game={game} setGame={setGame} save={save} />}
       {tab === 'settings' && <SettingsTab game={game} act={act} theme={theme} setTheme={setTheme} />}
+      </div>
+      </main>
     </div>
     </MomentContext.Provider>
   )
