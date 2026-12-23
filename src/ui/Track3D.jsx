@@ -262,12 +262,12 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, te
           camera.fov = 38
         } else {
           // Behind the car: closer and lower the slower the playback.
-          const target = { back: 10.5 + 9 * pace, up: 3.7 + 4.2 * pace }
+          const target = { back: car.pit ? 10.5 + 9 * pace : Math.min(...[0, 0.01, 0.025].map((x) => line.behind(car.f + x * Math.min(4, sp), 10.5 + 9 * pace))), up: 3.7 + 4.2 * pace }
           const k = cut ? 1 : ease(dt, 0.6)
-          goal.back += (target.back - goal.back) * k
+          goal.back += (target.back - goal.back) * (cut ? 1 : ease(dt, target.back < goal.back ? 0.05 : 0.5)) // in quickly for a hairpin, out gently after it
           goal.up += (target.up - goal.up) * k
           glide(car.f + (3 + 5 * pace) / line.length, (3 + 4 * pace) / line.length, car.pit, look)
-          glide(car.f - goal.back / line.length, (4 + 5 * pace) / line.length, car.pit, from)
+          glide(car.f - goal.back / line.length, (goal.back * 0.4) / line.length, car.pit, from)
           from.y += goal.up
           look.y += 0.9
           camera.fov = 50

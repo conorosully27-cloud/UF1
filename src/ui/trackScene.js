@@ -113,7 +113,27 @@ export function trackLine(trackId) {
   const laneRamp = (f) => { const x = (f - outline.laneEntry) / (outline.laneExit - outline.laneEntry); return smooth(Math.min(x, 1 - x) / 0.24) }
   const lane = (f, out) => place(f, pit * laneAt * laneRamp(f), out)
 
-  const line = { n, X, Y, Z, turn: near, length, step, wrap, place, lane, laneAt, laneRamp, pit, racingLine, distance, entry: outline.laneEntry, exit: outline.laneExit, over }
+  // How far back a camera can follow, up to `back`, and still see the car from
+  // behind: it closes in at a hairpin, or it would look back at the car's nose.
+  const behind = (f, back) => {
+    let d = back
+    for (let far = 6; far <= back; far += 2) {
+      // Judged a little up the road as well, so the camera starts closing in early.
+      for (const at of [f, f + 6 / length]) {
+        const c = place(at)
+        let x = 0
+        let z = 0
+        for (let k = -4; k <= 4; k++) { const q = place(at - (far + k * far * 0.1) / length); x += q.x / 9; z += q.z / 9 }
+        const dx = c.x - x
+        const dz = c.z - z
+        if (dx * c.tx + dz * c.tz < 0.55 * Math.hypot(dx, dz)) { d = Math.min(d, far - 2) }
+      }
+      if (d < far) break
+    }
+    return Math.max(6, d)
+  }
+
+  const line = { behind, n, X, Y, Z, turn: near, length, step, wrap, place, lane, laneAt, laneRamp, pit, racingLine, distance, entry: outline.laneEntry, exit: outline.laneExit, over }
   LINES.set(trackId, line)
   return line
 }

@@ -32,6 +32,13 @@ for (const { id } of TRACKS) {
     const p = line.lane(f)
     if (line.distance(p.x, p.z, line.wrap(Math.round(f * line.n)), 40) < 3) { bad.push(`${id}: pit lane on the track`); break }
   }
+  // The camera behind a car sees its back, round every corner and at every speed.
+  for (let i = 0; i < 400; i++) for (const far of [10, 20, 55]) {
+    const f = i / 400
+    const c = line.place(f)
+    const q = line.place(f - line.behind(f, far) / line.length)
+    if ((c.x - q.x) * c.tx + (c.z - q.z) * c.tz <= 0) { bad.push(`${id}: camera in front of the car at ${f}`); break }
+  }
   const speeds = Array.from({ length: 50 }, (_, i) => speedHere(id, i / 50))
   if (Math.min(...speeds) < 40 || Math.max(...speeds) > 380) bad.push(`${id}: speeds`)
 }
