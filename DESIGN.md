@@ -458,7 +458,7 @@ Season targets are separate from sponsor targets (section 5.8), which are agreed
 
 ### 5.13 What the game points out
 
-The home screen has a "Worth a look" list, in pre-season and between races, each line with a button to the right screen. Warnings always show: cash on course to drop below zero before the season ends (from the round-by-round forecast), owner confidence under 30, and an empty sponsor slot with an offer your drivers can satisfy. Tips fill the list up to four lines: designers with no upgrade to work on, a repeating Chassis upgrade stopped by the bought-in parts limit, the chance to make parts in-house, nothing being built or room for engineers when the budget allows it, and a key-staff candidate at least 8 points better. The list only reads the game and never acts for the player.
+The home screen has a "Worth a look" list, in pre-season and between races, each line with a button to the right screen. Warnings always show: cash on course to drop below zero before the season ends (from the round-by-round forecast) or to get under £1.5m, where one bad race can do it, owner confidence under 30, and an empty sponsor slot with an offer your drivers can satisfy. Tips fill the list up to four lines: designers with no upgrade to work on, a repeating Chassis upgrade stopped by the bought-in parts limit, the chance to make parts in-house, nothing being built or room for engineers when the budget allows it, and a key-staff candidate at least 8 points better. The list only reads the game and never acts for the player.
 
 The next race shows where the car ranks on pace at that track, and which race still to come suits it best. Facilities show what their next level changes in numbers, worked out by comparing the team with itself one level up.
 

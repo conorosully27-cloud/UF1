@@ -8,6 +8,7 @@ import { cashAhead, headCost, inOverdraft, merchandise, roundsLeft } from './eco
 import { AREAS, chassisCap, plannedSpendPerRound, projectCost, rollWidth } from './development.js'
 import { TIERS, freeSlots, slotTiers } from './sponsors.js'
 
+const CUSHION = 1.5 // £m: with less than this, one race with a crash or two can put the team in the red
 const SPARE = 3 // £m to keep back before suggesting that money be spent
 const BETTER = 8 // rating points that make a new key-staff member worth suggesting
 const LIST = 4 // tips fill the list up to this length; warnings always show
@@ -25,6 +26,8 @@ export function todo(game) {
   if (!red && low < 0) {
     const n = cash.findIndex((c) => c < 0) + 1
     add('warn', 'cash', 'finance', 'Finance', `Cash is on course to drop below zero ${n === 1 ? 'at the next race' : `in ${n} rounds`}, reaching ${money(low)}. Ease off upgrades, or bank more of the design work.`)
+  } else if (!red && low < CUSHION) {
+    add('warn', 'cash', 'finance', 'Finance', `Money is tight: cash is due to get as low as ${money(low)}, and the forecast leaves out crash damage, which can cost about £1m a race.`)
   }
   if (game.confidence < 30) add('warn', 'owner', 'targets', 'Targets', `Owner confidence is down to ${game.confidence.toFixed(0)}. At zero an investor steps in.`)
 

@@ -63,6 +63,12 @@ g.finance.cash = 1
 for (const d of Object.values(g.org.staff)) d.heads *= 2
 check('a warning when cash is on course to run out', has(g, 'cash') && todo(g)[0].level === 'warn')
 
+const thin = testGame(5)
+thin.finance.cash = 0
+thin.finance.cash = 1 - Math.min(...cashAhead(thin, plannedSpendPerRound(thin)), 0)
+const lowest = Math.min(thin.finance.cash, ...cashAhead(thin, plannedSpendPerRound(thin)))
+check('and when the margin is too thin to take a crash', lowest > 0 && lowest < 1.5 && has(thin, 'cash'), `lowest £${lowest.toFixed(1)}m`)
+
 const s = testGame(5)
 const tier = slotTiers(s)[0]
 s.sponsors.deals = s.sponsors.deals.filter((d) => d.tier !== tier)
