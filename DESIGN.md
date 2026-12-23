@@ -129,13 +129,13 @@ Eight facilities, levels 0–5. Two builds can run at once.
 
 | Level | Build cost | Build time |
 |---|---|---|
-| 1 | £3m | 3 rounds |
-| 2 | £6m | 4 rounds |
-| 3 | £10m | 5 rounds |
-| 4 | £16m | 6 rounds |
-| 5 | £24m | 8 rounds |
+| 1 | £2m | 3 rounds |
+| 2 | £4.5m | 4 rounds |
+| 3 | £8m | 5 rounds |
+| 4 | £13.5m | 6 rounds |
+| 5 | £21m | 8 rounds |
 
-Levels 3 to 5 were tuned down from £12m, £22m and £38m (6, 8 and 10 rounds): at the old prices no sensible manager could build a front-running organisation within ten seasons.
+Levels 3 to 5 were first tuned down from £12m, £22m and £38m (6, 8 and 10 rounds): at the old prices no sensible manager could build a front-running organisation within ten seasons. The prices then stood at £3m, £6m, £10m, £16m and £24m, but the last instalment was never charged; now that it is, the prices are about what was really being paid.
 
 Upkeep is 6% of cumulative build cost per season. A build is paid for in equal instalments over its rounds.
 
@@ -471,13 +471,13 @@ Target curve for good play on Normal:
 | 8–10 | 3rd–1st | Title contention |
 | After | — | Staying there |
 
-**Where the build stands** (competent manager, section 9; 60 saves after the race-weekend rebuild, which matched the earlier 200-save curve):
+**Where the build stands** (competent manager, section 9; 100 saves at the current facility prices):
 
-| Season | 1 | 2 | 3 | 4 | 5 | 6–9 | 10 | 11 | 12 | 13–15 |
+| Season | 1 | 2 | 3 | 4 | 5 | 6–9 | 10 | 11 | 12–13 | 14–15 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Median position | 12th | 11th | 10th | 8th | 6th | 5th | 4th | 3rd | 2nd | 1st |
 
-First points in season 3, first podium in season 7 and first win in season 9 (medians). The first title comes in seasons 8–12 in 38% of saves and by season 15 in 82% (45% and 89% before the race-weekend rebuild: the fastest car on the day now wins less often, by design, so the step to champion takes a little longer). The curve is met to season 5; seasons 6 to 9 sit at 5th, a season or two behind the curve, because the top four teams are a clear step above the rest and breaking into them takes a front-running organisation; the title then follows quickly. Once champion, a well-run team usually stays there (70% of these saves are champions in season 15). That is intended: a player good enough to reach the top has earned it, and staying there gets no extra difficulty beyond the rules that already bear on every leader (annual loss, aero allowance, cost cap).
+First points in season 3, first podium in season 7 and first win in season 9 (medians). The first title comes in seasons 8–12 in 43% of saves and by season 15 in 89% (45% and 89% over 200 saves before the race-weekend rebuild: the fastest car on the day now wins less often, by design, so the step to champion takes a little longer). The curve is met to season 5; seasons 6 to 9 sit at 5th, a season or two behind the curve, because the top four teams are a clear step above the rest and breaking into them takes a front-running organisation; the title then follows quickly. Once champion, a well-run team usually stays there (66% of these saves are champions in season 15). That is intended: a player good enough to reach the top has earned it, and staying there gets no extra difficulty beyond the rules that already bear on every leader (annual loss, aero allowance, cost cap).
 
 A manager that does nothing at all now climbs slowly to about 10th, because designers with nothing queued bank their work for free and the starting staff produce more than before tuning. It has no sponsors left after two seasons and wins nothing.
 
@@ -635,12 +635,12 @@ Each tuning change is checked against 200 saves per bot.
 - **Naive** keeps the designers busy on small safe upgrades, banks a quarter, accepts every sponsor, keeps two drivers at a fair price, and spreads the rest evenly: one facility after another in a fixed rotation and the same few heads for every department. It watches this season's forecast but plans no further, and picks A/B at random.
 - **Reckless** spends everything it can, every round, and never saves.
 
-Results over 60 saves per bot after the race-weekend rebuild, the extra race chaos and the removal of borrowing (one target missed, the naive plateau; the 200-save figures from before the rebuild are in brackets where they differ):
+Results over 60 saves per bot after the race-weekend rebuild, the extra race chaos and the removal of borrowing (one target missed, the naive plateau; the 200-save figures from before the rebuild are in brackets where they differ). The competent manager's figures are from 100 later saves at the current facility prices:
 
 | Check | Target | Built |
 |---|---|---|
-| Competent: first title in seasons 8–12 | About half | 37%, 82% by season 15 (45%, 89%); no crises without any borrowing |
-| Competent: crisis | Under 10% | 0% |
+| Competent: first title in seasons 8–12 | About half | 43%, 89% by season 15 (45%, 89%) |
+| Competent: crisis | Under 10% | 6% (0%) |
 | Naive: plateau | 7th–9th | Missed: 9th from season 7, 7th by season 12 and 6th in season 15; the extra chaos helps a middling team score |
 | Naive: title by season 15 | Under 5% | 0% |
 | Reckless: crisis | Over half | 100%, about one a season, and it sinks to last: each rescue cuts the team back to what it can pay for |

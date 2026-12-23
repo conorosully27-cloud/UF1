@@ -13,7 +13,7 @@ export const FACILITIES = {
   academy: { name: 'Academy', start: 0, effect: 'Takes on junior drivers; better juniors at higher levels' },
 }
 
-export const FACILITY_COST = [3, 6, 10, 16, 24] // £m to reach level 1..5
+export const FACILITY_COST = [2, 4.5, 8, 13.5, 21] // £m to reach level 1..5
 export const FACILITY_TIME = [3, 4, 5, 6, 8] // rounds to reach level 1..5
 export const MAX_BUILDS = 2
 export const TUNNEL_RENT = 0.15 // £m per round while the Wind Tunnel is level 0

@@ -24,7 +24,7 @@ export default function HqTab({ game, act }) {
               return (
                 <tr key={id}>
                   <td>{def.name}</td><td className="n">{f.level}</td><td>{def.effect}</td>
-                  <td className="n">{f.level < 5 ? money(FACILITY_COST[f.level], 0) : '—'}</td>
+                  <td className="n">{f.level < 5 ? money(FACILITY_COST[f.level]) : '—'}</td>
                   <td className="n">{f.level < 5 ? FACILITY_TIME[f.level] : '—'}</td>
                   <td>{f.building ? `Building: ${f.building.roundsLeft} rounds left` : f.level >= 5 ? 'Maximum' : (
                     <button disabled={frozen} onClick={() => act((g) => buildFacility(g, id))}>Upgrade</button>

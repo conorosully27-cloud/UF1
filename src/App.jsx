@@ -27,14 +27,23 @@ import { Seg } from './ui/weekendParts.jsx'
 
 const KEY = 'uf1-save'
 
+// The saved game, or `unreadable`: the text of a save that this version cannot open.
 function loadSave() {
+  let raw = null
   try {
-    const raw = localStorage.getItem(KEY)
+    raw = localStorage.getItem(KEY)
     const g = raw ? JSON.parse(raw) : null
-    return g && g.version === SAVE_VERSION ? migrateSave(g) : null
-  } catch {
-    return null
-  }
+    if (g?.version === SAVE_VERSION) return { game: migrateSave(g), unreadable: null }
+  } catch { /* storage turned off, or a damaged save */ }
+  return { game: null, unreadable: raw }
+}
+
+function download(text, name) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+  a.download = name
+  a.click()
+  URL.revokeObjectURL(a.href)
 }
 
 // Whether the game was saved: storage can be full, or turned off.
@@ -217,14 +226,7 @@ function SettingsTab({ game, act, theme, setTheme }) {
 function SaveTab({ game, setGame, save }) {
   const file = useRef(null)
   const [msg, setMsg] = useState('')
-  const exportSave = () => {
-    const blob = new Blob([JSON.stringify(game)], { type: 'application/json' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `uf1-${game.teams[PLAYER].name.replace(/\W+/g, '-')}-${year(game)}.json`
-    a.click()
-    URL.revokeObjectURL(a.href)
-  }
+  const exportSave = () => download(JSON.stringify(game), `uf1-${game.teams[PLAYER].name.replace(/\W+/g, '-')}-${year(game)}.json`)
   const importSave = async (e) => {
     const f = e.target.files[0]
     // Cleared, so that picking the same file again counts as a change.
@@ -270,7 +272,9 @@ function loadTheme() {
 }
 
 export default function App() {
-  const [game, setGame] = useState(loadSave)
+  const [loaded] = useState(loadSave)
+  const [game, setGame] = useState(loaded.game)
+  const [unreadable, setUnreadable] = useState(loaded.unreadable)
   const [tab, setTab] = useState('home')
   const [error, setError] = useState('')
   const [unsaved, setUnsaved] = useState(false)
@@ -316,12 +320,15 @@ export default function App() {
     return (
       <>
         {error && <div className="app"><div className="err">{error}</div></div>}
+        {unreadable && <div className="app"><div className="err">The save in this browser could not be opened: it is damaged, or from another version of the game. Starting a new team replaces it. <button onClick={() => download(unreadable, 'uf1-unreadable-save.json')}>Download a copy</button></div></div>}
         <NewGame onStart={(opts) => {
+          if (unreadable && !window.confirm('Start a new team and replace the save that could not be opened?')) return
           try {
             const g = newGame(opts)
             if (opts.livery) g.teams[PLAYER].livery = opts.livery
             setGame(g)
             save(g)
+            setUnreadable(null)
             setError('')
             setTab('home')
           } catch (err) { setError(err.message) }
