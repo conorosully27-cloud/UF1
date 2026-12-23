@@ -126,7 +126,8 @@ export function recordRace(game, res) {
   const byTeam = {}
   for (const q of res.quali) (byTeam[q.teamId] ??= []).push(q)
   for (const pair of Object.values(byTeam)) {
-    if (pair.length !== 2) continue
+    // A car with no time says nothing about its driver's pace.
+    if (pair.length !== 2 || pair.some((q) => q.gap == null)) continue
     const [a, b] = pair.map((q) => game.drivers[q.id])
     if (!a || !b) continue
     const expected = (b.pace - a.pace) * SIM.secPerPace + (wet ? (b.wet - a.wet) * SIM.wetPerPoint : 0)
@@ -617,14 +618,18 @@ function driverBids(game) {
 
 export const releaseFee = (c) => Math.max(2, 1.5 * c.salary)
 
+// Whether a rival bidding for a driver still has a seat to put them in.
+const seatOpen = (game, a) => game.teams[a.teamId].drivers.length < 2
+
 export function answerApproach(game, approachId, accept) {
   const a = game.approaches.find((x) => x.id === approachId)
   if (!a) throw new Error('That approach has gone')
+  if (accept && a.kind === 'driver' && !seatOpen(game, a)) throw new Error(`${teamName(game, a.teamId)} have already filled their seat`)
   game.approaches = game.approaches.filter((x) => x !== a)
   if (a.kind === 'driver') {
     const d = game.drivers[a.driverId]
     if (!d || d.teamId !== PLAYER) return
-    if (accept && game.teams[a.teamId].drivers.length < 2) {
+    if (accept) {
       earn(game, 'other', a.fee)
       signForRival(game, a.teamId, d, ` for £${a.fee.toFixed(1)}m`)
     } else {
@@ -650,6 +655,12 @@ export function advanceMarket(game) {
   if (game.market.closed) throw new Error('The market has closed for this winter')
   if (game.market.stage >= MARKET_STAGES) return closeMarket(game)
   rivalSignings(game)
+  // A bid lapses once the team has filled its seat elsewhere: the same as turning it down.
+  for (const a of game.approaches.slice()) {
+    if (a.kind !== 'driver' || seatOpen(game, a)) continue
+    answerApproach(game, a.id, false)
+    game.news.push(`${teamName(game, a.teamId)} have filled their seat, so their bid for ${game.drivers[a.driverId].name} has lapsed`)
+  }
   game.market.stage++
   computeRivalTargets(game)
 }

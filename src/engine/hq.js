@@ -101,6 +101,8 @@ export function progressOrg(game) {
   for (const [id, fac] of Object.entries(o.facilities)) {
     if (!fac.building) continue
     if (--fac.building.roundsLeft <= 0) {
+      // It opens before this weekend; the last instalment goes out with the round's money.
+      o.lastInstalments = (o.lastInstalments || 0) + fac.building.perRound
       fac.building = null
       fac.level++
       game.news.push(`${FACILITIES[id].name} is now level ${fac.level}`)

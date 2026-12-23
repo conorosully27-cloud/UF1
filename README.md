@@ -4,7 +4,7 @@ A Formula 1 team-management game that runs in the browser. You run the 12th and 
 
 ## Running it
 
-You need Node.js (18 or later).
+You need Node.js 20.19 or later, or 22.12 or later.
 
 ```
 npm install

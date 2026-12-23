@@ -4,10 +4,12 @@
 // Usage: node tests/m2-check.js [seasons]
 
 import { startSeason, simulateRound, endSeason, effectiveCar, paceTable, PLAYER } from '../src/engine/game.js'
-import { perRound, prizeThisSeason, COST_CAP, OVERDRAFT, canSpend, inOverdraft, settleOldBorrowing } from '../src/engine/economy.js'
+import { perRound, forecast, prizeThisSeason, COST_CAP, OVERDRAFT, canSpend, inOverdraft, settleOldBorrowing } from '../src/engine/economy.js'
 import { startProject, capacity, expectedGain, tighteningPlan } from '../src/engine/development.js'
 import { buildFacility, hire, fire, hireKeyStaff, setPay } from '../src/engine/hq.js'
 import { acceptOffer, endDeal, freeSlots, slotTiers } from '../src/engine/sponsors.js'
+import { ROUNDS } from '../src/engine/core.js'
+import { FACILITY_COST, FACILITY_TIME, facilityUpkeep } from '../src/engine/org.js'
 import { passive, steady, reckless } from './bot.js'
 import { testGame, check, expectThrow, summarize } from './helpers.js'
 
@@ -70,6 +72,16 @@ function hasBadNumber(x, path = '') {
   buildFacility(g, 'cfd')
   check('only two builds run at once', expectThrow(() => buildFacility(g, 'factory')))
   for (let r = 0; r < 4; r++) simulateRound(g)
+  {
+    // The same season with and without a build: the books differ by the price and the new level's upkeep.
+    const [a, b] = [testGame(2), testGame(2)]
+    for (const x of [a, b]) { x.finance.cash = 100; startSeason(x) }
+    buildFacility(a, 'simulator')
+    const promised = forecast(b) - forecast(a)
+    for (let r = 0; r < FACILITY_TIME[0]; r++) { simulateRound(a); simulateRound(b) }
+    const charged = a.finance.season.costs.facilities - b.finance.season.costs.facilities - (facilityUpkeep(a.org) - facilityUpkeep(b.org)) / ROUNDS
+    check('a build costs its full price, as the forecast says', Math.abs(charged - FACILITY_COST[0]) < 1e-9 && Math.abs(promised - FACILITY_COST[0]) < 1e-9, `£${charged.toFixed(2)}m charged, £${promised.toFixed(2)}m forecast`)
+  }
   check('the Design Office finishes after 4 rounds', g.org.facilities.designOffice.level === lvl + 1 && !g.org.facilities.designOffice.building)
 
   // Staff

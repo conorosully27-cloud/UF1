@@ -38,9 +38,11 @@ export function beginWeekend(game) {
     live: true, season: game.season, round: game.round, phase: 'briefing',
     wing: wingAdvice.map((a) => a.level), wingAdvice, balance: [0, 1].map((s) => engineersBalance(game, s)), orders: [{ ...DEFAULT_ORDERS }, { ...DEFAULT_ORDERS }],
     objectives: weekendObjectives(game), calls: [], answered: {}, boxes: {}, log: [], radio: [], snapshots: [], state: null,
-    friday, forecast: forecast(game, friday),
+    friday,
     incident: incident ? { ...incident, day: INCIDENT_DAY[incident.id] } : null,
   }
+  // Last, because it looks ahead at the weekend as qualifying will set it up.
+  game.weekend.forecast = forecast(game, friday)
   return game.weekend
 }
 

@@ -165,8 +165,15 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
   const q = testGame(109)
   startSeason(q)
   simulateRound(q)
-  check('each race records form against the team-mate', rivalDrivers(q).every((d) => d.form.n === 1) && rivalDrivers(q).every((d) => d.career.starts === 1))
-  void recordRace
+  const timed = (d) => q.results[0].quali.filter((x) => x.teamId === d.teamId).every((x) => !x.noTime)
+  check('each race records form against the team-mate, where both set a time', rivalDrivers(q).every((d) => d.form.n === (timed(d) ? 1 : 0)) && rivalDrivers(q).some(timed) && rivalDrivers(q).every((d) => d.career.starts === 1))
+  // A driver who set no time tells the ratings nothing, for them or their team-mate.
+  const race = clone(q.results.at(-1))
+  const [one, two] = race.quali.filter((x) => x.teamId === 'ferrari')
+  Object.assign(one, { time: null, gap: null, noTime: true })
+  const formBefore = [one, two].map((x) => q.drivers[x.id].form.n)
+  recordRace(q, race)
+  check('a car with no qualifying time leaves form alone', [one, two].every((x, i) => q.drivers[x.id].form.n === formBefore[i]))
 }
 
 // ---- The academy ----
@@ -219,6 +226,10 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
       const keep = clone(h)
       answerApproach(keep, bid.id, false)
       check('refusing keeps the driver, who is unsettled', keep.drivers.herta.teamId === PLAYER && keep.drivers.herta.interestMod < 0)
+      const late = clone(h)
+      advanceMarket(late)
+      const open = late.approaches.filter((x) => x.kind === 'driver')
+      check('a bid is gone once the team has filled its seat', open.every((x) => late.teams[x.teamId].drivers.length < 2) && (open.length > 0 || late.news.some((n) => /has lapsed/.test(n))))
     }
   }
   if (!bid) check('a rival bids for the player\'s best driver', false, 'no bid in 20 saves')

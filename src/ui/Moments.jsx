@@ -89,7 +89,12 @@ export function MomentLayer({ queue, onDone }) {
   }, [m, onDone])
   useEffect(() => {
     if (m?.size !== 'big') return undefined
-    const key = (e) => { if (e.key === 'Escape' || e.key === 'Enter') onDone() }
+    const key = (e) => {
+      if (e.key !== 'Escape' && e.key !== 'Enter') return
+      // Otherwise Enter also presses Continue, on this moment or the next one.
+      e.preventDefault()
+      if (!e.repeat) onDone()
+    }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   }, [m, onDone])

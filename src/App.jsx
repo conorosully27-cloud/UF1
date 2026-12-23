@@ -37,8 +37,9 @@ function loadSave() {
   }
 }
 
+// Whether the game was saved: storage can be full, or turned off.
 function writeSave(g) {
-  try { localStorage.setItem(KEY, JSON.stringify(g)) } catch { /* storage unavailable: play on without saving */ }
+  try { localStorage.setItem(KEY, JSON.stringify(g)); return true } catch { return false }
 }
 
 function News({ game }) {
@@ -213,7 +214,7 @@ function SettingsTab({ game, act, theme, setTheme }) {
   )
 }
 
-function SaveTab({ game, setGame }) {
+function SaveTab({ game, setGame, save }) {
   const file = useRef(null)
   const [msg, setMsg] = useState('')
   const exportSave = () => {
@@ -226,13 +227,15 @@ function SaveTab({ game, setGame }) {
   }
   const importSave = async (e) => {
     const f = e.target.files[0]
+    // Cleared, so that picking the same file again counts as a change.
+    e.target.value = ''
     if (!f) return
     try {
       const g = JSON.parse(await f.text())
       if (g.version !== SAVE_VERSION || !g.teams || !g.drivers) throw new Error('Not a save from this version')
       migrateSave(g)
       setGame(g)
-      writeSave(g)
+      save(g)
       setMsg('Save loaded.')
     } catch (err) {
       setMsg(`Could not load that file: ${err.message}`)
@@ -270,6 +273,8 @@ export default function App() {
   const [game, setGame] = useState(loadSave)
   const [tab, setTab] = useState('home')
   const [error, setError] = useState('')
+  const [unsaved, setUnsaved] = useState(false)
+  const save = (g) => setUnsaved(!writeSave(g))
   const [theme, setThemeState] = useState(loadTheme)
   const setTheme = (t) => { setThemeState(t); try { localStorage.setItem(THEME_KEY, t) } catch { /* not saved: fine */ } }
   const accent = game?.teams[PLAYER].color ?? '#ff5a36'
@@ -316,7 +321,7 @@ export default function App() {
             const g = newGame(opts)
             if (opts.livery) g.teams[PLAYER].livery = opts.livery
             setGame(g)
-            writeSave(g)
+            save(g)
             setError('')
             setTab('home')
           } catch (err) { setError(err.message) }
@@ -332,7 +337,7 @@ export default function App() {
       const next = JSON.parse(JSON.stringify(game))
       const out = fn(next)
       setGame(next)
-      writeSave(next)
+      save(next)
       setError('')
       return out
     } catch (err) { setError(err.message) }
@@ -369,6 +374,7 @@ export default function App() {
         <div className="subtabs">{section.tabs.map(([id, label]) => <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>)}</div>
       )}
       {error && <div className="err">{error}</div>}
+      {unsaved && <div className="err">This browser is not saving the game: its storage is full or turned off. <button onClick={() => setTab('save')}>Export the save</button> to keep your progress.</div>}
       {tab === 'home' && <Home game={game} act={act} last={last} setTab={setTab} />}
       {tab === 'car' && <CarTab game={game} act={act} />}
       {tab === 'hq' && <HqTab game={game} act={act} />}
@@ -382,7 +388,7 @@ export default function App() {
       {tab === 'results' && <Results game={game} />}
       {tab === 'grid' && <Grid game={game} />}
       {tab === 'honours' && <HonoursTab game={game} />}
-      {tab === 'save' && <SaveTab game={game} setGame={setGame} />}
+      {tab === 'save' && <SaveTab game={game} setGame={setGame} save={save} />}
       {tab === 'settings' && <SettingsTab game={game} act={act} theme={theme} setTheme={setTheme} />}
     </div>
     </MomentContext.Provider>

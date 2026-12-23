@@ -161,6 +161,27 @@ function play(id, choice, roll, seed = 3) {
   setRunKind(g, 1, 'long'); practiceRun(g); practiceRun(g)
   check('a dry one does', b.longRun)
   check('the briefing forecasts Friday too', typeof g.weekend.forecast.practice === 'number')
+
+  // A strong strategist's words match the weekend that follows.
+  let told = 0
+  let wrong = 0
+  for (let i = 0; i < 300; i++) {
+    const h = setup(1000 + i, { options: { decisions: false, targets: false } })
+    h.org.keyStaff.chiefStrategist.rating = 90
+    startSeason(h)
+    beginWeekend(h)
+    const { hint, qualiHint } = h.weekend.forecast
+    toQualifying(h)
+    const st = h.weekend.state
+    const race = st.raceWeather === 'dry' ? null : st.raceWeather === 'wet' ? /most of the race/ : st.cond[0] === 'dry' ? /late in the race/ : /wet start/
+    const quali = { drying: /dry out/, rain: /arrive during/, wet: /wet qualifying/ }[st.qs.weather] ?? null
+    for (const [text, truth] of [[hint, race], [qualiHint, quali]]) {
+      if (!text && !truth) continue
+      told++
+      if (!text || !truth?.test(text)) wrong++
+    }
+  }
+  check('what a strong strategist says about the rain is what happens', told > 20 && wrong === 0, `${told} forecasts, ${wrong} wrong`)
 }
 
 // ---- 5. Double-stacking ----

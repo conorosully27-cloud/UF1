@@ -92,7 +92,7 @@ export function perRound(game, ahead = 0) {
     if (role !== 'commercialDirector') capKey += k.salary / ROUNDS
   }
   const driverIds = [...team.drivers, ...(game.reserve ? [game.reserve] : [])]
-  let building = 0
+  let building = ahead === 0 ? o.lastInstalments || 0 : 0
   for (const fac of Object.values(o.facilities)) if (fac.building && fac.building.roundsLeft > ahead) building += fac.building.perRound
   const juniors = Object.values(game.drivers).filter((d) => d.academy && !d.teamId).length
   const costs = {
@@ -130,6 +130,7 @@ export function applyRoundFinance(game, result) {
   const pr = perRound(game)
   for (const [k, v] of Object.entries(pr.income)) earn(game, k, v)
   for (const [k, v] of Object.entries(pr.costs)) spend(game, k, v)
+  game.org.lastInstalments = 0
   game.finance.season.cap += pr.cap
   let damage = 0
   for (const id of Object.keys(result.detail)) if (result.race.find((r) => r.id === id)?.teamId === PLAYER) damage += result.detail[id].damage || 0

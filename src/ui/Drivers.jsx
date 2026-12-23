@@ -79,7 +79,7 @@ export function Approaches({ game, act }) {
   return (
     <div className="panel">
       <h3 style={{ marginTop: 0 }}>Approaches from rivals</h3>
-      <p className="muted">Answer these before setting targets. Unanswered bids for drivers are turned down; unanswered offers to staff are not matched, so they leave.</p>
+      <p className="muted">Answer bids for drivers before moving the market on: a bid left unanswered counts as turned down once the team has filled its seat. Answer the rest before setting targets; unanswered offers to staff are not matched, so they leave.</p>
       {game.approaches.map((a) => (
         <p key={a.id}>
           {a.text}.{' '}
