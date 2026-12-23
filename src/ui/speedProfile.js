@@ -19,7 +19,7 @@ const LENGTH = {
   spa: 7004, budapest: 4381, monza: 5793, baku: 6003, singapore: 4940, austin: 5513, saopaulo: 4309, abudhabi: 5281,
 }
 
-export const CAR = {
+const CAR = {
   samples: 720, // points round the lap
   smooth: 4, // passes of a three-point average over the resampled outline
   span: 3, // samples either side used to measure a corner's radius
@@ -61,7 +61,7 @@ function radius(a, b, c) {
   return cross < 1e-9 ? Infinity : (ab * bc * ca) / (2 * cross)
 }
 
-export function buildProfile(trackId) {
+function buildProfile(trackId) {
   const pts = TRACK_MAPS[trackId]
   if (!pts) return null
   const C = CAR

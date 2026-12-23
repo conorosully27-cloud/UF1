@@ -6,15 +6,11 @@
 //   (Where the faces show on screen is checked in the browser.)
 // Usage: node tests/v2-check.js
 
-import { newGame, startSeason, simulateRound, PLAYER } from '../src/engine/game.js'
+import { startSeason, simulateRound, PLAYER } from '../src/engine/game.js'
 import { interestMood, ratingMood } from '../src/ui/faces.js'
 import { faceOf, resultMoments, signedMoment, leftMoment } from '../src/ui/raceMoments.js'
+import { testGame, check, summarize } from './helpers.js'
 
-let failures = 0
-const check = (name, ok, detail = '') => {
-  if (!ok) failures++
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`)
-}
 const rising = (f, xs) => xs.every((x, i) => i === 0 || f(x) >= f(xs[i - 1]))
 const bounded = (f, xs) => xs.every((x) => f(x) >= -1 && f(x) <= 1)
 
@@ -27,7 +23,7 @@ check('rating moods stay between -1 and 1 and rise with the rating', bounded(rat
 check('a retirement not the driver\'s fault looks unhappy', ratingMood(null) < 0)
 
 // 2. Faces in moments.
-const g = newGame({ seed: 5, teamName: 'Test GP', supplier: 'ferrari', driverIds: ['herta', 'doohan'], options: { decisions: false, targets: false } })
+const g = testGame(5)
 // A front-running car, so the season has points, podiums and wins to show.
 Object.assign(g.teams[PLAYER].car, { aero: 99, chassis: 99, reliability: 99, tyreCare: 99 })
 startSeason(g)
@@ -45,5 +41,4 @@ check('every driver in a result moment has a face', named > 0 && faced === named
 const d = g.drivers[mine[0]]
 check('signings and departures show the driver', signedMoment(g, d, false).drivers[0].face?.id === d.id && leftMoment(g, d).face?.id === d.id)
 
-console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed')
-process.exit(failures ? 1 : 0)
+summarize()

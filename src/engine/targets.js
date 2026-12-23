@@ -13,8 +13,8 @@ export const LEVELS = {
   standard: { label: 'Standard', mult: 2.5, confidence: 5, reputation: 3, odds: 'about half the time' },
   stretch: { label: 'Stretch', mult: 6, confidence: 8, reputation: 6, odds: 'about one time in five' },
 }
-export const MISS_CONFIDENCE = -5
-export const CLEAN_SWEEP_REPUTATION = 3
+const MISS_CONFIDENCE = -5
+const CLEAN_SWEEP_REPUTATION = 3
 export const CATEGORIES = {
   sporting: { label: 'Sporting', reward: (m) => `an owner bonus of ${(2 * m).toFixed(0)}% of this season's income and +${m === 1 ? 1 : m === 2.5 ? 3 : 6} reputation` },
   commercial: { label: 'Commercial', reward: (m) => `sponsor offers worth ${(3 * m).toFixed(1)}% more next season` },

@@ -3,22 +3,16 @@
 // whole saves to show the economy and the world behave sensibly.
 // Usage: node tests/m2-check.js [seasons]
 
-import { newGame, startSeason, simulateRound, endSeason, effectiveCar, paceTable, PLAYER } from '../src/engine/game.js'
+import { startSeason, simulateRound, endSeason, effectiveCar, paceTable, PLAYER } from '../src/engine/game.js'
 import { perRound, prizeThisSeason, COST_CAP, OVERDRAFT, canSpend, inOverdraft, settleOldBorrowing } from '../src/engine/economy.js'
 import { startProject, capacity, expectedGain, tighteningPlan } from '../src/engine/development.js'
 import { buildFacility, hire, fire, hireKeyStaff, setPay } from '../src/engine/hq.js'
 import { acceptOffer, endDeal, freeSlots, slotTiers } from '../src/engine/sponsors.js'
 import { passive, steady, reckless } from './bot.js'
+import { testGame, check, expectThrow, summarize } from './helpers.js'
 
 const SEASONS = Number(process.argv[2] || 12)
-const setup = (seed, difficulty = 'normal') => newGame({ seed, teamName: 'Test GP', supplier: 'ferrari', driverIds: ['herta', 'doohan'], options: { decisions: false, targets: false }, difficulty })
-
-let failures = 0
-const check = (name, ok, detail = '') => {
-  if (!ok) failures++
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`)
-}
-const expectThrow = (fn) => { try { fn(); return false } catch { return true } }
+const setup = (seed, difficulty = 'normal') => testGame(seed, { difficulty })
 
 function playSeason(g, manager) {
   manager(g)
@@ -215,5 +209,4 @@ check('the steady manager stays under the cost cap', st.g.finance.history.every(
   check('30 seasons leave no broken numbers', !hasBadNumber(g), hasBadNumber(g) || '')
 }
 
-console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed')
-process.exit(failures ? 1 : 0)
+summarize()

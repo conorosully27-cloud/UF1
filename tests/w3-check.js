@@ -4,7 +4,7 @@
 // over many weekends the front-runners are rarely caught out.
 // Usage: node tests/w3-check.js [seasons]
 
-import { newGame, startSeason, createWeekendRace, completeRace, PLAYER } from '../src/engine/game.js'
+import { startSeason, createWeekendRace, completeRace, PLAYER } from '../src/engine/game.js'
 import { runToEnd, runQualiSession, qualiPlan, QUALI } from '../src/engine/weekend.js'
 import {
   beginWeekend, startQualifying, setQualiPlan, setTow, runSession, runQualifying, qualiOutlook, objectivesNow, startRace, setWing,
@@ -12,17 +12,12 @@ import {
 } from '../src/engine/live.js'
 import { objectiveStatus } from '../src/engine/highlights.js'
 import { clone } from '../src/engine/util.js'
+import { testGame, check, expectThrow, summarize } from './helpers.js'
 
 const SEASONS = Number(process.argv[2] || 30)
-const setup = (seed, extra = {}) => newGame({ seed, teamName: 'Test GP', supplier: 'ferrari', driverIds: ['herta', 'doohan'], options: { decisions: false, targets: false }, involvement: 'live', ...extra })
+const setup = (seed, extra = {}) => testGame(seed, { involvement: 'live', ...extra })
 const MIDFIELD = { aero: 77, chassis: 77 }
 
-let failures = 0
-const check = (name, ok, detail = '') => {
-  if (!ok) failures++
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`)
-}
-const expectThrow = (fn) => { try { fn(); return false } catch { return true } }
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps
 
 function seasonGame(seed, car = null) {
@@ -201,5 +196,4 @@ const lapsOf = (st, s, id) => st.qs.sessions[s].rows.find((r) => r.id === id)?.l
   check('a midfield car near a cut gets a knockout objective', kinds.includes('intoQ2') || kinds.includes('intoQ3') || kinds.includes('qualiAhead'), kinds.join(', '))
 }
 
-console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed')
-process.exit(failures ? 1 : 0)
+summarize()

@@ -11,6 +11,7 @@
 import { hashString, makeRng } from '../engine/rng.js'
 import { clamp } from '../engine/util.js'
 import { LOOKS } from './data/looks.js'
+import { rgb } from './format.js'
 
 // Half-widths at the cheeks (wc), jaw (wj) and chin (wch), and how far down
 // the jaw and chin come.
@@ -92,8 +93,7 @@ export function faceTraits(driver) {
   return { ...rolled(driver.id, set), ...set }
 }
 
-const rgb = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255] }
-export function mix(a, b, t) {
+function mix(a, b, t) {
   const x = rgb(a)
   const y = rgb(b)
   return `#${x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('')}`

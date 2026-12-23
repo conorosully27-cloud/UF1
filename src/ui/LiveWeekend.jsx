@@ -13,7 +13,7 @@ import { GridScreen } from './GridScreen.jsx'
 import { Practice } from './PracticeScreen.jsx'
 import { QualiScreen } from './QualiScreen.jsx'
 import { RaceScreen } from './RaceScreen.jsx'
-import { DriverTag, dc } from './weekendParts.jsx'
+import { DriverTag } from './weekendParts.jsx'
 
 export default function LiveWeekend({ game, act }) {
   const w = game.weekend

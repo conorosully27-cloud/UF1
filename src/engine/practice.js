@@ -68,7 +68,7 @@ export function fridayWeather(game) {
   return dry.map((x, i) => (kind === 'wet' || (kind === 'early' && i === 0) || (kind === 'late' && i === SETUP.runs - 1) ? 'wet' : 'dry'))
 }
 
-export function startPractice(w, game) {
+export function startPractice(w) {
   w.practice = {
     cars: [0, 1].map((slot) => ({ balance: w.balance[slot], kind: 'setup', runs: [], left: SETUP.runs, longRun: false })),
   }

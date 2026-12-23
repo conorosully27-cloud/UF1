@@ -7,24 +7,19 @@
 //   (The charts, the HQ drawing and the badge are checked in the browser.)
 // Usage: node tests/v5-check.js
 
-import { newGame, startSeason, simulateRound, PLAYER } from '../src/engine/game.js'
+import { startSeason, simulateRound, PLAYER } from '../src/engine/game.js'
 import { TRACKS } from '../src/engine/data/tracks.js'
 import { TRACK_MAPS } from '../src/ui/data/trackMaps.js'
 import { speedPieces } from '../src/ui/speedProfile.js'
 import { livery, initials, BADGE_SHAPES } from '../src/ui/livery.js'
-
-let failures = 0
-const check = (name, ok, detail = '') => {
-  if (!ok) failures++
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`)
-}
+import { testGame, check, summarize } from './helpers.js'
 
 // 1. Outlines.
 const missing = TRACKS.filter((t) => !TRACK_MAPS[t.id]?.length || !speedPieces(t.id).length).map((t) => t.id)
 check('every circuit has an outline and a speed profile', missing.length === 0, missing.join(', '))
 
 // 2. Cash after each round.
-const g = newGame({ seed: 8, teamName: 'Test GP', supplier: 'ferrari', driverIds: ['herta', 'doohan'], options: { decisions: false, targets: false } })
+const g = testGame(8)
 startSeason(g)
 let ok = true
 for (let i = 0; i < 4; i++) {
@@ -41,5 +36,4 @@ team.livery = { accent: '#ffd23f', badge: 'hexagon' }
 check('a chosen livery is kept', livery(team).accent === '#ffd23f' && livery(team).badge === 'hexagon' && BADGE_SHAPES.hexagon)
 check('initials come from the name', initials('Phoenix Racing') === 'PR' && initials('Apex') === 'AP' && initials('  ') === '?' && initials('Team 7 GP') === 'T7')
 
-console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed')
-process.exit(failures ? 1 : 0)
+summarize()

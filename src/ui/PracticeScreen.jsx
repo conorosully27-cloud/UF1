@@ -5,7 +5,7 @@ import { setWing, toQualifying, playsQualifying, runPractice, incidentDue } from
 import { seatDriverId, setBalance, setRunKind, BALANCE_LABELS, SETUP } from '../engine/practice.js'
 import { TRACK_BY_ID } from '../engine/data/tracks.js'
 import { driverColor, lapTime } from './format.js'
-import { WING_LABELS, COND, Seg, Help, DriverTag, dc, Head, Incident } from './weekendParts.jsx'
+import { WING_LABELS, COND, Seg, Help, DriverTag, Head, Incident } from './weekendParts.jsx'
 
 const BALANCE_OPTS = BALANCE_LABELS.map((l, i) => [i - 2, l])
 

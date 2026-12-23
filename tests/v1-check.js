@@ -10,12 +10,7 @@
 import { faceTraits, faceParts, SHAPES, SKIN, HAIR, EYE_COLORS, EYES, NOSES, BROWS, FACIAL, STYLES } from '../src/ui/faces.js'
 import { LOOKS } from '../src/ui/data/looks.js'
 import { RACE_DRIVERS, POOL_DRIVERS } from '../src/engine/data/drivers.js'
-
-let failures = 0
-const check = (name, ok, detail = '') => {
-  if (!ok) failures++
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`)
-}
+import { check, summarize } from './helpers.js'
 
 const VALUES = {
   shape: Object.keys(SHAPES), skin: SKIN.map((_, i) => i), hair: Object.keys(HAIR), style: STYLES, brows: Object.keys(BROWS),
@@ -63,5 +58,4 @@ check('most skin tones are rolled', seen('skin') >= 7, `${seen('skin')} of ${SKI
 const keys = new Set(real.map((d) => JSON.stringify(faceTraits(d))))
 check('no two real drivers look the same', keys.size === real.length, `${keys.size} looks for ${real.length} drivers`)
 
-console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed')
-process.exit(failures ? 1 : 0)
+summarize()

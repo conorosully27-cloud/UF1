@@ -267,7 +267,7 @@ Cash moves every round. A forecast screen projects the balance to season end und
 
 Season 1 roughly breaks even on a modest development budget.
 
-**No borrowing.** There are no bank loans or prize advances (both were removed as a financial headache). Cash can go into an overdraft of up to −£5m, but while it is below zero nothing new can start: no upgrades, facility builds, hiring, pay rises, key-staff buyouts or sponsor buyouts. Running costs carry on, designers bank their work for free, and income brings the team back above zero. Below −£5m after two races in a row brings in the investor (section 2). Saves from before the change have any loan or advance settled from cash when they load.
+**No borrowing.** There are no bank loans or prize advances (both were removed as a financial headache). Cash can go into an overdraft of up to −£5m, but while it is below zero nothing new can start: no upgrades, facility builds, hiring, pay rises, key-staff buyouts or sponsor buyouts. Running costs carry on, designers bank their work for free, and income brings the team back above zero. Below −£5m after two races in a row brings in the investor (section 4). Saves from before the change have any loan or advance settled from cash when they load.
 
 **Reputation** moves 40% of the way each winter (tuned from 30%) towards a level set by championship position (about 9 for 12th, 95 for 1st), plus a little for points, podiums and wins.
 
@@ -315,7 +315,7 @@ Every round brings exactly one A/B decision. Both options cost something. When t
 | Factory | An upgrade could arrive two rounds early | Overtime: extra cost, staff morale drops | Wait | Next two tracks, morale |
 | Finance | The supplier offers 10% off next year for payment now | Pay early | Keep the cash | Cash forecast |
 | Race weekend | Qualifying starts on a drying track | Run early and bank a lap on intermediates | Wait and gamble on slicks at the end; a red flag or more rain leaves the car at the back | Forecast precision, drivers' Wet and Consistency, overtaking difficulty here |
-| Race weekend | The two cars are likely to run together in the race | Agree team orders: the quicker car is let through, and the driver who yields is 5 points less interested at the next contract talks | Let them race: a small chance of contact | Number-one clauses, both drivers' Consistency, how close the points are |
+| Race weekend | The two cars are likely to run together in the race | Agree team orders: the quicker car is let through, and the driver who yields is 3 points less interested at the next contract talks | Let them race: a small chance of contact | Number-one clauses, both drivers' Consistency, how close the points are |
 | Race weekend | A race engineer wants to try an unproven setup | One car runs it: between +0.15 s and −0.2 s this weekend, and better setups for the next three rounds either way | Both cars stay on the known setup | Simulator level, that driver's Feedback, importance of this track |
 | Reliability | The engine supplier warns of overheating at this race | Open up the cooling: both cars lose 0.15 s a lap | Run as normal: failure risk doubles this race | Reliability rating, how much this track rewards Power, whether points are realistic here |
 | Technical | A front-runner's new sidepod idea is visible in photos | Copy it: a cheap +2 Aero, 30% chance it does not suit the car and the work is wasted | Stay on your own development path | Head of Aero rating, how much capacity is spare |

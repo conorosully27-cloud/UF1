@@ -1,5 +1,5 @@
 import React from 'react'
-import { FACILITIES, FACILITY_COST, FACILITY_TIME, DEPTS, ROLES, PAY, headcountCap, engineerCount, skillTarget, playerOps, facilityUpkeep } from '../engine/org.js'
+import { FACILITIES, FACILITY_COST, FACILITY_TIME, DEPTS, ROLES, PAY, headcountCap, deptHeads, engineerCount, skillTarget, playerOps, facilityUpkeep } from '../engine/org.js'
 import { buildFacility, hire, fire, setPay, hireKeyStaff } from '../engine/hq.js'
 import { headCost } from '../engine/economy.js'
 import { money } from './format.js'
@@ -26,7 +26,7 @@ export default function HqTab({ game, act }) {
                   <td>{def.name}</td><td className="n">{f.level}</td><td>{def.effect}</td>
                   <td className="n">{f.level < 5 ? money(FACILITY_COST[f.level], 0) : '—'}</td>
                   <td className="n">{f.level < 5 ? FACILITY_TIME[f.level] : '—'}</td>
-                  <td>{f.building ? `Building: ${f.building.roundsLeft} rounds left` : f.level >= 5 ? 'Maximum' : def.locked ? 'Not yet available' : (
+                  <td>{f.building ? `Building: ${f.building.roundsLeft} rounds left` : f.level >= 5 ? 'Maximum' : (
                     <button disabled={frozen} onClick={() => act((g) => buildFacility(g, id))}>Upgrade</button>
                   )}</td>
                 </tr>
@@ -45,15 +45,15 @@ export default function HqTab({ game, act }) {
           <tbody>
             {Object.entries(DEPTS).map(([id, def]) => {
               const d = o.staff[id]
-              const joining = d.incoming.reduce((s, x) => s + x.heads, 0)
+              const joining = deptHeads(d) - d.heads
               const eng = id === 'aero' || id === 'mech'
-              const room = headcountCap(o, id) - (eng ? engineerCount(o) : d.heads + joining)
+              const room = headcountCap(o, id) - (eng ? engineerCount(o) : deptHeads(d))
               return (
                 <tr key={id}>
                   <td>{def.name}</td><td className="n">{d.heads}</td><td className="n">{joining || ''}</td><td className="n">{room}</td>
                   <td className="n">{d.skill.toFixed(1)}</td><td className="n">{skillTarget(o, id).toFixed(0)}</td>
                   <td><select value={d.pay} onChange={(e) => act((g) => setPay(g, id, e.target.value))}>{Object.keys(PAY).map((p) => <option key={p} value={p}>{p}</option>)}</select></td>
-                  <td className="n">{money((d.heads + joining) * headCost(d))}</td>
+                  <td className="n">{money(deptHeads(d) * headCost(d))}</td>
                   <td>
                     <button disabled={frozen || room < 5} onClick={() => act((g) => hire(g, id, 5))}>+5</button>{' '}
                     <button disabled={frozen || room < 10} onClick={() => act((g) => hire(g, id, 10))}>+10</button>{' '}

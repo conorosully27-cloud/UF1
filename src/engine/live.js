@@ -3,10 +3,10 @@
 // during the race. The weekend is kept in game.weekend, so a save made part-way through
 // carries on where it left off.
 
-import { PLAYER, clamp, ordinal, currentTrack } from './core.js'
+import { PLAYER, clamp, currentTrack } from './core.js'
 import { preRace, postRace, createWeekendRace, completeRace, recommendedWing } from './game.js'
 import {
-  stepRace, runToEnd, advice, neutralGain, bestStop, planRest, TYRES, ORDERS, DEFAULT_ORDERS, tyreLife, wearRate, tyreDelta,
+  stepRace, runToEnd, advice, neutralGain, bestStop, planRest, TYRES, ORDERS, DEFAULT_ORDERS, NEUTRAL_PIT, tyreLife, wearRate, tyreDelta,
   beginQualiSession, endQualiSession, qualiPlan, qualiDrop, qualiPace, QUALI, addCarMods,
 } from './weekend.js'
 import { INCIDENT_DAY, isIncidentCard, resolveDecision, bestChoice } from './decisions.js'
@@ -128,7 +128,7 @@ export function beginPractice(game) {
   w.balance ??= [0, 1].map((s) => engineersBalance(game, s)) // a save from before practice
   settleFirst(game)
   w.phase = 'practice'
-  startPractice(w, game)
+  startPractice(w)
 }
 
 // One practice run for each car, once any incident is dealt with.
@@ -252,7 +252,7 @@ export function startSession(game) {
 // The strategist's word on a car's final run, once its first lap is in. It
 // sticks to the plan (as the quick sim and every rival do) and says when
 // staying in the garage to save a set of Softs would be safe.
-export function lateAdvice(game, c, row) {
+function lateAdvice(game, c, row) {
   const st = game.weekend.state
   const s = st.qs.session
   const p = qualiPlan(st, c, strategistRating(game) >= 60)
@@ -408,7 +408,7 @@ function callOptions(state, c, preferred) {
 
 // What needs deciding before the next lap. Each call has options, the
 // strategist's recommendation and an estimate for each option.
-export function computeCalls(game) {
+function computeCalls(game) {
   const w = game.weekend
   const st = w.state
   const calls = []
@@ -431,7 +431,7 @@ export function computeCalls(game) {
       // Asked once, on the first lap under the safety car; the Box button stays open after that.
       const g = neutralGain(st, c, st.lap, st.neutral)
       const what = st.neutral === 'sc' ? 'safety car' : 'virtual safety car'
-      const why = c.lastStop >= st.lap - 8 ? 'The tyres are almost new.' : left < 10 ? `Only ${left} laps left.` : g.seconds > 1 ? `A stop costs about ${Math.round(st.track.pitLoss * (st.neutral === 'sc' ? 0.5 : 0.6))} s instead of ${st.track.pitLoss} s.` : 'The saving does not beat the current plan.'
+      const why = c.lastStop >= st.lap - 8 ? 'The tyres are almost new.' : left < 10 ? `Only ${left} laps left.` : g.seconds > 1 ? `A stop costs about ${Math.round(st.track.pitLoss * NEUTRAL_PIT[st.neutral])} s instead of ${st.track.pitLoss} s.` : 'The saving does not beat the current plan.'
       call = { kind: st.neutral, title: `Box under the ${what}?`, text: `${c.e.name}: ${tyreText}. ${why}`, options: callOptions(st, c, g.comp), recommend: adv ? `box:${adv.comp}` : 'stay' }
     } else if (adv?.reason === 'puncture' || adv?.reason === 'sc' || adv?.reason === 'vsc') {
       // Nothing to decide: the car limps in for the best tyre, and the radio
@@ -488,8 +488,8 @@ export function computeCalls(game) {
 
 // How often the strategist's own judgement gets a call right: under half the
 // time for a weak one, a little over half at 60, nearly always for the best.
-export const judgement = (rating) => clamp(SETTLE.judgeBase + rating * SETTLE.judgePerPoint, 0.4, 0.97)
-export const SETTLE = { judgeBase: -0.02, judgePerPoint: 0.0103, clearly: 0.3 }
+const judgement = (rating) => clamp(SETTLE.judgeBase + rating * SETTLE.judgePerPoint, 0.4, 0.97)
+const SETTLE = { judgeBase: -0.02, judgePerPoint: 0.0103, clearly: 0.3 }
 
 // The strategist's pick is a judgement call, separate from the simulations
 // behind the estimates. Judged right, it goes with the numbers when they
@@ -719,7 +719,7 @@ function callValues(w) {
     const theirs = run(s.recommend)
     // A retirement in one version of the race and not the other is luck as much as the call.
     const retired = mine > 24 && theirs <= 24 ? 'yours' : theirs > 24 && mine <= 24 ? 'theirs' : null
-    return { title: call.title, carId: call.carId, lap: null, choice: call.options.find((o) => o.key === s.choice)?.label, recommend: call.options.find((o) => o.key === s.recommend)?.label, places: theirs - mine, retired }
+    return { title: call.title, carId: call.carId, choice: call.options.find((o) => o.key === s.choice)?.label, recommend: call.options.find((o) => o.key === s.recommend)?.label, places: theirs - mine, retired }
   })
 }
 
@@ -745,5 +745,3 @@ export function finishWeekend(game) {
   game.weekend = null
   return result
 }
-
-export { ordinal }

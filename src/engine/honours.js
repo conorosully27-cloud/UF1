@@ -1,7 +1,7 @@
 // The honours board (design section 4): the team's record for the life of
 // the save: points, podiums, wins, poles, titles, firsts and streaks.
 
-import { PLAYER, year } from './core.js'
+import { PLAYER, sessionReached, year } from './core.js'
 import { TRACK_BY_ID } from './data/tracks.js'
 
 export function initialHonours() {
@@ -30,7 +30,7 @@ export function honoursRound(game, res) {
   }
   if (mine.length === 2 && mine.every((r) => r.status === 'finished')) h.doubleFinishes++
   for (const q of res.quali.filter((x) => x.teamId === PLAYER)) {
-    const reached = q.session ?? (q.pos <= 10 ? 3 : q.pos <= 17 ? 2 : 1)
+    const reached = sessionReached(q)
     if (reached >= 2) first('q2', q.id)
     if (reached >= 3) first('q3', q.id)
   }

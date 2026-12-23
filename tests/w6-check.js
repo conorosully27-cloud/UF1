@@ -6,7 +6,7 @@
 //   the same result as running it in one go, and plays against its clock.
 // Usage: node tests/w6-check.js
 
-import { newGame, startSeason, buildEntries, migrateSave, PLAYER } from '../src/engine/game.js'
+import { startSeason, buildEntries, migrateSave, PLAYER } from '../src/engine/game.js'
 import {
   beginWeekend, runQualifying, toQualifying, startRace, nextLap, answerCall, handOver,
   startSession, finishSession, setLateRun, doneWatching, runSession,
@@ -15,15 +15,9 @@ import { createRace, stepRace, QUALI_MINUTES } from '../src/engine/weekend.js'
 import { currentTrack } from '../src/engine/core.js'
 import { streamRng } from '../src/engine/rng.js'
 import { clone } from '../src/engine/util.js'
+import { testGame, check, expectThrow, summarize } from './helpers.js'
 
-const setup = (seed, extra = {}) => newGame({ seed, teamName: 'Test GP', supplier: 'ferrari', driverIds: ['herta', 'doohan'], options: { decisions: false, targets: false }, involvement: 'live', ...extra })
-
-let failures = 0
-const check = (name, ok, detail = '') => {
-  if (!ok) failures++
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`)
-}
-const expectThrow = (fn) => { try { fn(); return false } catch { return true } }
+const setup = (seed, extra = {}) => testGame(seed, { involvement: 'live', ...extra })
 
 function quickRace(i) {
   const g = setup(400 + i, { involvement: 'quick' })
@@ -199,5 +193,4 @@ function quickRace(i) {
   check('a late flag falls between the laps that beat it and the ones it spoils', flags >= 5 && ok, `${flags} flagged sessions`)
 }
 
-console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed')
-process.exit(failures ? 1 : 0)
+summarize()

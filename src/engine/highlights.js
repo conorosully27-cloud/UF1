@@ -2,7 +2,7 @@
 // objectives, driver ratings, the rival head-to-head and the gap to the front
 // over time. They give a backmarker something to fight for every Sunday.
 
-import { PLAYER, clamp, effectiveCar, currentTrack, ordinal, getStandings, year } from './core.js'
+import { PLAYER, clamp, effectiveCar, currentTrack, ordinal, getStandings, sessionReached, year } from './core.js'
 import { carScore } from './weekend.js'
 
 const teamName = (game, id) => game.teams[id]?.name ?? id
@@ -41,7 +41,7 @@ export function weekendObjectives(game) {
   return out.map((o) => ({ ...o, text: objectiveText(game, o), met: null }))
 }
 
-export function objectiveText(game, o) {
+function objectiveText(game, o) {
   if (o.kind === 'beatOne') return `Finish ahead of a ${teamName(game, o.team)} car`
   if (o.kind === 'beatBoth') return `Finish ahead of both ${teamName(game, o.team)} cars`
   if (o.kind === 'position') return o.value <= 10 ? `Score points (P${o.value} or better)` : `A car in ${ordinal(o.value)} or better`
@@ -59,8 +59,7 @@ export function objectiveStatus(o, result) {
   if (o.kind === 'beatBoth') return best < Math.min(...theirs)
   if (o.kind === 'position') return best <= o.value
   if (o.kind === 'intoQ2' || o.kind === 'intoQ3') {
-    const reached = (q) => q.session ?? (q.pos <= 10 ? 3 : q.pos <= 17 ? 2 : 1)
-    return result.quali.some((q) => q.teamId === PLAYER && reached(q) >= (o.kind === 'intoQ2' ? 2 : 3))
+    return result.quali.some((q) => q.teamId === PLAYER && sessionReached(q) >= (o.kind === 'intoQ2' ? 2 : 3))
   }
   if (o.kind === 'qualiAhead') {
     const q = result.quali
@@ -135,30 +134,29 @@ export function recordPace(game, gap, rivalGap) {
   if (h.length > 160) h.splice(0, h.length - 160)
 }
 
-// Before the final round: whether the constructors' title is still open with
-// the player in it (a one-two is worth 43 points). Returns the fight, or null.
-export function titleDecider(game) {
-  if (game.phase !== 'season' || game.round !== game.calendar.length - 1) return null
+// The player's place in the constructors' title fight, if they are first or
+// second and within `within` points of the other. Returns the fight, or null.
+function fightWithin(game, within) {
   const st = getStandings(game).constructors
   const me = st.findIndex((c) => c.id === PLAYER)
   if (me > 1) return null
   const other = st[me === 0 ? 1 : 0]
   const gap = Math.abs(st[me].points - other.points)
-  return gap <= 43 ? { leading: me === 0, gap, rival: other.id, name: teamName(game, other.id) } : null
+  return gap <= within ? { leading: me === 0, gap, rival: other.id, name: teamName(game, other.id) } : null
 }
 
-// With a few rounds to go: the player in a close fight for the constructors'
-// title (within 30 points of the lead, or leading by 30 or less). The final
-// round is the title decider instead.
+// Before the final round: the fight, if the title is still open with the
+// player in it (a one-two is worth 43 points).
+export function titleDecider(game) {
+  return game.phase === 'season' && game.round === game.calendar.length - 1 ? fightWithin(game, 43) : null
+}
+
+// With two to five rounds to go: a close fight, within 30 points either way.
+// The final round is the title decider instead.
 export function titleFight(game) {
   const left = game.calendar.length - game.round
-  if (game.phase !== 'season' || left < 2 || left > 5) return null
-  const st = getStandings(game).constructors
-  const me = st.findIndex((c) => c.id === PLAYER)
-  if (me > 1) return null
-  const other = st[me === 0 ? 1 : 0]
-  const gap = Math.abs(st[me].points - other.points)
-  return gap <= 30 ? { leading: me === 0, gap, left, rival: other.id, name: teamName(game, other.id) } : null
+  const fight = game.phase === 'season' && left >= 2 && left <= 5 ? fightWithin(game, 30) : null
+  return fight && { ...fight, left }
 }
 
 // The season in numbers, at the last round, for the season review.

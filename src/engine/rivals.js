@@ -2,7 +2,7 @@
 // that it holds its starting rating against the annual tightening. Half the
 // year's work lands over the winter and half as in-season upgrades.
 
-import { PLAYER, ROUNDS, clamp, paceTable } from './core.js'
+import { clamp, paceTable } from './core.js'
 import { diminishing, tightenCar, TIGHTENING } from './development.js'
 import { DIFFICULTY } from './economy.js'
 import { streamRng } from './rng.js'
@@ -10,7 +10,7 @@ import { repForPosition, resourceForPosition } from './world.js'
 
 const AREAS = ['aero', 'chassis', 'tyreCare', 'reliability']
 const PACKAGES = 3
-export const CONCEPT_SD = 0.9 // rating points: how far a rival's reading of new rules can be off
+const CONCEPT_SD = 0.9 // rating points: how far a rival's reading of new rules can be off
 const AVERAGE_LOSS = { aero: (TIGHTENING.hard + TIGHTENING.soft) / 2, chassis: (TIGHTENING.hard + TIGHTENING.soft) / 2, tyreCare: TIGHTENING.tyreCare, reliability: TIGHTENING.reliability }
 
 // One year at development rate `d`: in-season packages, the winter loss, then
@@ -51,14 +51,14 @@ export function initRivals(game) {
 }
 
 // Development speed relative to the team's start: prize money and form events.
-export function rivalMult(r) {
+function rivalMult(r) {
   return (r.resource / r.resource0) * (r.event?.mult ?? 1)
 }
 
 // A big team that falls behind the fastest car pushes harder: up to +25% when
 // 0.4 s a lap or more behind. This is what bears on a runaway leader.
-export const PRESSURE = { minReputation: 65, perSecond: 0.625, maxGap: 0.4 }
-export function pressureMult(game, id) {
+const PRESSURE = { minReputation: 65, perSecond: 0.625, maxGap: 0.4 }
+function pressureMult(game, id) {
   if (game.rivals[id].reputation < PRESSURE.minReputation) return 1
   const rows = paceTable(game)
   const me = rows.find((x) => x.id === id)
@@ -117,5 +117,3 @@ export function rivalWinter(game, hard) {
     }
   }
 }
-
-export { ROUNDS, PLAYER }

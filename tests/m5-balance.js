@@ -223,7 +223,7 @@ async function main() {
   if (groups.some((_, i) => !by(i).length)) { console.log('Not every manager has a finished save yet'); process.exit(0) }
   const comp = report('Competent manager, better A/B option', by(0))
   const reck = report('Reckless manager', by(1))
-  const naive = report('Naive manager, random A/B option', by(2))
+  report('Naive manager, random A/B option', by(2))
 
   let failures = 0
   const check = (name, ok, detail = '') => { if (!ok) failures++; console.log(`${ok ? 'PASS' : 'MISS'}  ${name}${detail ? '  ' + detail : ''}`) }

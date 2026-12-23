@@ -2,21 +2,16 @@
 // simulation against the targets in DESIGN.md section 5.10.
 // Usage: node tests/m1-check.js [seasons]
 
-import { newGame, startSeason, simulateRound, raceRound, endSeason, getStandings, effectiveCar, PLAYER } from '../src/engine/game.js'
+import { startSeason, simulateRound, raceRound, endSeason, getStandings, effectiveCar, PLAYER } from '../src/engine/game.js'
 import { carScore, SIM } from '../src/engine/weekend.js'
 import { TRACK_BY_ID } from '../src/engine/data/tracks.js'
+import { testGame, check, summarize } from './helpers.js'
 
 // FAST=1 (npm run test:fast) runs 200 seasons: the calibration is then only a rough guide.
 const SEASONS = Number(process.argv[2] || (process.env.FAST ? 200 : 1000))
 // For tuning: SIM_OVERRIDE='{"dayFormSd":0.04}' node tests/m1-check.js 200
 if (process.env.SIM_OVERRIDE) Object.assign(SIM, JSON.parse(process.env.SIM_OVERRIDE))
-const setup = (seed) => newGame({ seed, teamName: 'Test GP', supplier: 'ferrari', driverIds: ['herta', 'doohan'], options: { decisions: false, targets: false } })
 
-let failures = 0
-const check = (name, ok, detail = '') => {
-  if (!ok) failures++
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`)
-}
 const band = (name, value, lo, hi, fmt = (v) => (v * 100).toFixed(1) + '%') => {
   const ok = value >= lo && value <= hi
   console.log(`${ok ? 'IN  ' : 'OUT '}  ${name.padEnd(38)} ${fmt(value).padStart(8)}   target ${fmt(lo)}-${fmt(hi)}`)
@@ -25,8 +20,8 @@ const band = (name, value, lo, hi, fmt = (v) => (v * 100).toFixed(1) + '%') => {
 
 // ---- Structure and determinism ----
 {
-  const a = setup(42)
-  const b = setup(42)
+  const a = testGame(42)
+  const b = testGame(42)
   startSeason(a); startSeason(b)
   let same = true
   let structure = true
@@ -45,7 +40,7 @@ const band = (name, value, lo, hi, fmt = (v) => (v * 100).toFixed(1) + '%') => {
   check('24 cars classified, unique positions, 101 points per race', structure)
   check('same seed gives the same season', same)
   check('season ends after 16 rounds', a.phase === 'seasonEnd')
-  const c = setup(43)
+  const c = testGame(43)
   startSeason(c)
   check('different seed gives a different result', JSON.stringify(simulateRound(c).race) !== JSON.stringify(a.results[0].race))
   const st = getStandings(a)
@@ -57,7 +52,7 @@ const band = (name, value, lo, hi, fmt = (v) => (v * 100).toFixed(1) + '%') => {
 // ---- Calibration ----
 // Cars are held fixed here: only the weekend simulation is under test.
 const nextSeason = (g) => { g.season++; g.round = 0; g.results = []; g.phase = 'preseason' }
-const game = setup(7)
+const game = testGame(7)
 const teamIds = Object.keys(game.teams)
 const fastestAt = {}
 for (const [tid, track] of Object.entries(TRACK_BY_ID)) {
@@ -146,7 +141,7 @@ for (const id of teamIds.sort((a, b) => teamPoints[b] - teamPoints[a])) {
 // The real grid has four cars within 0.15 s, so "the fastest car wins" is close
 // to a coin toss between them. This checks the rate when one car is clear.
 {
-  const g = setup(99)
+  const g = testGame(99)
   g.teams.mercedes.car.aero += 5
   g.teams.mercedes.car.chassis += 5
   let wins = 0
@@ -160,5 +155,4 @@ for (const id of teamIds.sort((a, b) => teamPoints[b] - teamPoints[a])) {
   band('Clearly fastest car wins', wins / races, 0.55, 0.75)
 }
 
-console.log(failures ? `\n${failures} structural check(s) FAILED` : '\nAll structural checks passed')
-process.exit(failures ? 1 : 0)
+summarize('structural checks')

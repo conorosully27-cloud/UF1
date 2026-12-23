@@ -9,18 +9,13 @@
 //   (The 3D car and the flat drawing are checked in the browser.)
 // Usage: node tests/v3-check.js
 
-import { newGame, startSeason, simulateRound, PLAYER } from '../src/engine/game.js'
+import { startSeason, simulateRound, PLAYER } from '../src/engine/game.js'
 import { effectiveCar } from '../src/engine/core.js'
 import { startProject } from '../src/engine/development.js'
 import { partStates, CAR_AREAS, detailTier, carLook, compareCars } from '../src/ui/carParts.js'
+import { testGame, check, summarize } from './helpers.js'
 
-let failures = 0
-const check = (name, ok, detail = '') => {
-  if (!ok) failures++
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`)
-}
-
-const g = newGame({ seed: 12, teamName: 'Test GP', supplier: 'ferrari', driverIds: ['herta', 'doohan'], options: { decisions: false, targets: false } })
+const g = testGame(12)
 startSeason(g)
 
 // 1. A new car.
@@ -72,5 +67,4 @@ check('a rival\'s car carries its name and its own detail', theirs.decals.pods =
 const cmp = compareCars(g, top.id)
 check('the comparison covers every rating and Power', Object.keys(CAR_AREAS).every((a) => Math.abs(cmp[a].gap - (cmp[a].mine - cmp[a].theirs)) < 1e-9) && cmp.aero.gap < 0)
 
-console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed')
-process.exit(failures ? 1 : 0)
+summarize()

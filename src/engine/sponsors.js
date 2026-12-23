@@ -98,13 +98,13 @@ function outlookTargets(game, hard) {
 }
 
 // A target for the season, harder for the incentive shape.
-export function makeTarget(game, hard, rng) {
+function makeTarget(game, hard, rng) {
   const t = rng.pick(game.outlook ? outlookTargets(game, hard) : roughTargets(game, hard))
   t.label = describe(t, game)
   return t
 }
 
-export function targetMet(game, t, metrics) {
+function targetMet(game, t, metrics) {
   if (t.type === 'pos') return metrics.pos <= t.value
   if (t.type === 'points') return metrics.points >= t.value
   if (t.type === 'beat') return metrics.pos < metrics.order[t.rival]
@@ -208,7 +208,6 @@ export function sponsorsSeasonEnd(game) {
     if (d.seasonsLeft <= 0) {
       s.deals.splice(s.deals.indexOf(d), 1)
       line.outcome = d.satisfaction >= 50 ? 'offers to renew' : 'leaves'
-      if (d.satisfaction >= 50) d.wantsRenewal = true
     }
     report.push(line)
     if (line.outcome === 'offers to renew') line.deal = d

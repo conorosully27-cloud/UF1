@@ -1,11 +1,9 @@
 // Which moments a race weekend produces, and what they say.
 
 import { PLAYER } from '../engine/game.js'
-import { TRACK_BY_ID } from '../engine/data/tracks.js'
+import { TRACK_BY_ID, POINTS } from '../engine/data/tracks.js'
 import { driverColor, secondColor, teamColor } from './format.js'
 import { surname, ordinal as ordinalText } from '../engine/util.js'
-
-const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
 
 // A driver's face in a moment (Moments.jsx): who, in which team's colours,
 // and how they feel about it.

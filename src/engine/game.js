@@ -6,7 +6,7 @@ import { RACE_DRIVERS, POOL_DRIVERS } from './data/drivers.js'
 import { SUPPLIERS } from './data/suppliers.js'
 import { TRACKS } from './data/tracks.js'
 import { makeRng, streamRng, hashString } from './rng.js'
-import { createRace, runToEnd, raceResult, idealWing, upgradeRaceState, oldRaceState } from './weekend.js'
+import { createRace, runToEnd, raceResult, idealWing, mergeMods, upgradeRaceState, oldRaceState } from './weekend.js'
 import { initialOrg } from './org.js'
 import { signingTerms } from './contracts.js'
 import {
@@ -21,12 +21,12 @@ import { initRivals, rivalRound, rivalWinter, scheduleRivalUpgrades } from './ri
 import { initialSponsors, sponsorsRound, sponsorsSeasonEnd, sponsorsNewSeason, refreshSponsorTargets } from './sponsors.js'
 import { drawDecision, progressDelayed } from './decisions.js'
 import { averageManager, buildOffer, outlookFrom, chooseTargets, resolveTargets } from './targets.js'
-import { initPeople, recordRace, peopleMidSeason, peopleWinter, closeMarket, seatsReady, releaseCost, releaseDriver } from './people.js'
+import { initPeople, recordRace, peopleMidSeason, peopleWinter, closeMarket, seatsReady } from './people.js'
 import { rivalReputationWinter, rivalFormEvents, supplierDrift, staffApproaches } from './world.js'
 import { initialHonours, honoursRound, honoursSeason } from './honours.js'
 import { weekendObjectives, settleObjectives, recordPace, driverRatings, seasonReview } from './highlights.js'
 
-export { SAVE_VERSION, START_YEAR, PLAYER, START_REPUTATION, year, currentTrack, effectiveCar, teamOps, getStandings, playerPosition, paceTable, overall, releaseCost, releaseDriver }
+export { SAVE_VERSION, START_YEAR, PLAYER, START_REPUTATION, year, currentTrack, effectiveCar, getStandings, playerPosition, paceTable, overall }
 
 // Last year's real-world order, used for prize money and the aero allowance in season 1.
 const START_ORDER = ['mercedes', 'ferrari', 'mclaren', 'redbull', 'racingbulls', 'alpine', 'haas', 'audi', 'williams', 'aston', 'cadillac', PLAYER]
@@ -99,7 +99,7 @@ function resetAtr(game, order) {
 // ---- Drivers ----
 // Signs a driver at asking terms. Used for the starting line-up on the new-game
 // screen; after that, drivers are signed through the market (people.js).
-export function signDriver(game, driverId, role) {
+function signDriver(game, driverId, role) {
   const dr = game.drivers[driverId]
   if (!dr) throw new Error(`Unknown driver ${driverId}`)
   if (dr.teamId) throw new Error(`${dr.name} already has a seat`)
@@ -154,11 +154,7 @@ export function buildEntries(game) {
         for (const m of [...game.weekendMods, ...game.buffs]) {
           if (m.car !== 'both' && m.car !== slot) continue
           if (m.timed) timed.push(m.timed)
-          for (const [k, v] of Object.entries(m.mods)) {
-            if (typeof v !== 'number') mods[k] = v
-            else if (k === 'mechMult' || k === 'errMult' || k === 'stratSd') mods[k] = (mods[k] ?? 1) * v
-            else mods[k] = (mods[k] ?? 0) + v
-          }
+          mergeMods(mods, m.mods)
         }
       }
       entries.push({
@@ -327,9 +323,9 @@ export function postRace(game, result, objectives = []) {
   return result
 }
 
-// A hundred quick runs of the coming season under average management (150
-// before W6, when a race took about half as long to simulate).
-export function projectSeason(game, runs = 100) {
+// Quick runs of the coming season under average management.
+export const PROJECTION_RUNS = 100
+function projectSeason(game, runs) {
   const out = []
   for (let i = 0; i < runs; i++) {
     const g = clone(game)
@@ -344,7 +340,7 @@ export function projectSeason(game, runs = 100) {
 }
 
 // Pre-season, step two: project the year and offer six targets to choose from.
-export function prepareTargets(game, runs = 100) {
+export function prepareTargets(game, runs = PROJECTION_RUNS) {
   if (game.phase !== 'preseason') throw new Error('Not in pre-season')
   if (!seatsReady(game)) throw new Error('Sign two race drivers first. A driver who is out of contract leaves when the market closes')
   closeMarket(game)

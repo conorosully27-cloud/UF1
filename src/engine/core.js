@@ -132,6 +132,9 @@ export function seasonMetrics(game) {
   }
 }
 
+// The last qualifying session a car took part in. Results from before
+// knockout qualifying have only a position.
+export const sessionReached = (q) => q.session ?? (q.pos <= 10 ? 3 : q.pos <= 17 ? 2 : 1)
 
 export function playerDrivers(game) {
   return game.teams[PLAYER].drivers.map((id) => game.drivers[id])

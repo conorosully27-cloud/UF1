@@ -69,7 +69,6 @@ export function initialOrg(rng) {
   return { facilities, staff, keyStaff }
 }
 
-
 export function headcountCap(org, dept) {
   const f = org.facilities
   if (dept === 'aero' || dept === 'mech') return ENGINEER_CAP[f.designOffice.level]
@@ -78,10 +77,11 @@ export function headcountCap(org, dept) {
   return COMMERCIAL_CAP[f.commercial.level]
 }
 
-export function engineerCount(org) {
-  const inc = (d) => org.staff[d].heads + org.staff[d].incoming.reduce((s, x) => s + x.heads, 0)
-  return inc('aero') + inc('mech')
-}
+// Everyone on a department's books: at work now, and hired but still settling in.
+export const deptHeads = (dept) => dept.heads + dept.incoming.reduce((s, x) => s + x.heads, 0)
+
+// Aero and Mechanical Design share the Design Office's room.
+export const engineerCount = (org) => deptHeads(org.staff.aero) + deptHeads(org.staff.mech)
 
 export function cfdMultiplier(org) {
   return CFD_MULT[org.facilities.cfd.level]

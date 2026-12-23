@@ -6,7 +6,7 @@ import { TRACK_BY_ID } from '../engine/data/tracks.js'
 import { TrackLine } from './Weekend.jsx'
 import TrackOutline from './TrackOutline.jsx'
 import { SPEED_RANGE } from './speedProfile.js'
-import { Tyre, Objectives, Head, Incident } from './weekendParts.jsx'
+import { Head, Incident } from './weekendParts.jsx'
 
 export function Briefing({ game, act }) {
   const w = game.weekend

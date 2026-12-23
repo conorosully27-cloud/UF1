@@ -2,7 +2,7 @@
 // reputation and resources follow results, rivals have form events, power
 // unit suppliers drift, and rivals try to poach the player's key staff.
 
-import { PLAYER, clamp } from './core.js'
+import { clamp } from './core.js'
 import { ROLES, staffName, keyStaffSalary } from './org.js'
 import { streamRng } from './rng.js'
 
@@ -93,5 +93,3 @@ export function staffApproaches(game) {
     })
   }
 }
-
-export { PLAYER }

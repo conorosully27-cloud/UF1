@@ -58,7 +58,7 @@ export function partStates(game) {
 // and the names on it. Your car carries your sponsors, the title sponsor on
 // the sidepods and rear wing (or the team's name, without one), principal and
 // partner sponsors on the nose and front wing. A rival's car carries its name.
-export const DETAIL_AT = [60, 75, 88]
+const DETAIL_AT = [60, 75, 88]
 export const detailTier = (rating) => DETAIL_AT.filter((r) => rating >= r).length
 const TIER_ORDER = { title: 0, principal: 1, partner: 2 }
 

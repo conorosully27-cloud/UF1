@@ -4,20 +4,15 @@
 // and do to the cars exactly what they do before a quick-simmed weekend.
 // Usage: node tests/w5-check.js
 
-import { newGame, startSeason, simulateRound, createWeekendRace } from '../src/engine/game.js'
+import { startSeason, simulateRound, createWeekendRace } from '../src/engine/game.js'
 import {
   beginWeekend, beginPractice, runPractice, toQualifying, runSession, startRace, quickFinish, incidentDue, resolveIncident,
 } from '../src/engine/live.js'
 import { forceDecision, deferredIncident, isIncidentCard, LIVE_CALLS, INCIDENT_DAY, DECK, resolveDecision, bestChoice } from '../src/engine/decisions.js'
+import { testGame, check, expectThrow, summarize } from './helpers.js'
 
-const setup = (seed, involvement = 'live') => newGame({ seed, teamName: 'Test GP', supplier: 'ferrari', driverIds: ['herta', 'doohan'], reserveId: 'crawford', options: { decisions: true, targets: false }, involvement })
+const setup = (seed, involvement = 'live') => testGame(seed, { reserveId: 'crawford', options: { decisions: true, targets: false }, involvement })
 
-let failures = 0
-const check = (name, ok, detail = '') => {
-  if (!ok) failures++
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`)
-}
-const expectThrow = (fn) => { try { fn(); return false } catch { return true } }
 const mine = (st) => st.cars.filter((c) => c.e.isPlayer)
 
 // A fresh season with a named card on the table for round one.
@@ -141,5 +136,4 @@ for (const [id, choice] of [['overheat', 'a'], ['overheat', 'b'], ['quali-engine
   check('a weekend left to the strategist answers the incident itself', res.race.length === 24 && h.decisionLog.some((l) => l.id === 'gearbox-fault'))
 }
 
-console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed')
-process.exit(failures ? 1 : 0)
+summarize()

@@ -10,7 +10,7 @@ import { getProfile, speedPieces, speedColor, SPEED_RANGE } from './speedProfile
 // the gaps opening and closing, the order changing and the field bunching up
 // behind a safety car, on the real outline of the circuit.
 
-export const LAP_SECONDS = 5 // seconds of playback per lap at 1x
+const LAP_SECONDS = 5 // seconds of playback per lap at 1x
 
 // Where every car is, `p` (0 to 1) of the way through the lap in `frame`.
 // Returns the running order with each car's distance in laps, its gap to the
@@ -104,7 +104,7 @@ function segIntersect(p1, p2, p3, p4) {
 // Everything the map needs to know about a circuit, worked out once:
 // placing a point by lap fraction, the pit lane alongside the main straight,
 // and any place where the track crosses itself (Suzuka's bridge).
-export function getOutline(trackId) {
+function getOutline(trackId) {
   if (OUTLINES.has(trackId)) return OUTLINES.get(trackId)
   const pts = TRACK_MAPS[trackId]
   if (!pts) return null

@@ -3,7 +3,7 @@
 // asserted directly; long saves then check the world renews sensibly.
 // Usage: node tests/m4-check.js [seasons]
 
-import { newGame, startSeason, simulateRound, endSeason, prepareTargets, PLAYER, overall } from '../src/engine/game.js'
+import { startSeason, simulateRound, endSeason, prepareTargets, PLAYER, overall } from '../src/engine/game.js'
 import {
   offerContract, offerInterest, marketDemand, advanceMarket, closeMarket, answerApproach, releaseDriver, releaseCost,
   updateRatings, recordRace, personalFactor, autoDrivers, ageTrend, MARKET_STAGES, APPROACHES_PER_WINTER, SIGNS_AT, STAGE_DISCOUNT,
@@ -12,16 +12,9 @@ import { staffApproaches } from '../src/engine/world.js'
 import { buildFacility } from '../src/engine/hq.js'
 import { passive, steady, pickTargets, decide } from './bot.js'
 import { clone, mean } from '../src/engine/util.js'
+import { testGame, check, expectThrow, summarize } from './helpers.js'
 
 const SEASONS = Number(process.argv[2] || 30)
-const setup = (seed, extra = {}) => newGame({ seed, teamName: 'Test GP', supplier: 'ferrari', driverIds: ['herta', 'doohan'], options: { decisions: false, targets: false }, ...extra })
-
-let failures = 0
-const check = (name, ok, detail = '') => {
-  if (!ok) failures++
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`)
-}
-const expectThrow = (fn) => { try { fn(); return false } catch { return true } }
 
 function hasBadNumber(x, path = '') {
   if (typeof x === 'number') return Number.isFinite(x) ? null : path
@@ -40,7 +33,7 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
 
 // ---- Contracts and hidden traits at the start ----
 {
-  const g = setup(101)
+  const g = testGame(101)
   const rivals = rivalDrivers(g)
   check('all 22 rival drivers start under contract for 1 to 3 seasons', rivals.length === 22 && rivals.every((d) => d.contract && d.contract.years >= 1 && d.contract.years <= 3))
   check('every driver has hidden traits: longevity, a ceiling and a preferred contract length', Object.values(g.drivers).every((d) => Number.isFinite(d.longevity) && Number.isFinite(d.ceiling) && d.prefYears >= 1 && d.prefYears <= 3))
@@ -51,7 +44,7 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
 
 // ---- Offers ----
 {
-  const g = setup(102)
+  const g = testGame(102)
   const d = g.drivers.tsunoda
   const base = { role: 'race', salary: marketDemand(g, d), years: d.prefYears === 1 ? 2 : 1 }
   const parts = (o) => offerInterest(g, d, o, false).estimate
@@ -89,7 +82,7 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
 
 // ---- The winter market ----
 {
-  const g = setup(103)
+  const g = testGame(103)
   for (let s = 0; s < 2; s++) playSeason(g, passive)
   check('contracts run down, and rivals have empty seats when the market opens', Object.values(g.teams).some((t) => !t.isPlayer && t.drivers.length < 2), `${rivalDrivers(g).length} of 22 rival seats filled`)
   const free = Object.values(g.drivers).find((d) => !d.teamId && !d.academy && !d.loanFrom)
@@ -107,7 +100,7 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
 
 // ---- Out of contract: re-sign or lose them ----
 {
-  const g = setup(104)
+  const g = testGame(104)
   g.drivers.herta.contract.years = 1
   playSeason(g, () => {})
   const herta = g.drivers.herta
@@ -126,7 +119,7 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
 
 // ---- Loans ----
 {
-  const g = setup(105, { driverIds: ['fornaroli', 'doohan'] })
+  const g = testGame(105, { driverIds: ['fornaroli', 'doohan'] })
   const f = g.drivers.fornaroli
   check('a rival junior comes on a one-season loan at a low salary', f.contract.loan && f.contract.years === 1 && f.contract.salary < marketDemand(g, { ...f, loanFrom: null }))
   playSeason(g, () => {})
@@ -136,7 +129,7 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
 
 // ---- Ratings: age, results and rust ----
 {
-  const g = setup(106)
+  const g = testGame(106)
   const kids = rivalDrivers(g).filter((d) => d.age <= 23).map((d) => d.id)
   const vets = rivalDrivers(g).filter((d) => d.age >= 36).map((d) => d.id)
   const ovr0 = Object.fromEntries(Object.values(g.drivers).map((d) => [d.id, overall(d)]))
@@ -150,7 +143,7 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
   check('the age table: +1 to +3 up to 23, -4 to -2 from 40, and longevity delays the decline', ageTrend({ age: 21 }).join() === '1,3' && ageTrend({ age: 42, longevity: 0 }).join() === '-4,-2' && ageTrend({ age: 42, longevity: 5 }).join() === '-3,-1')
 
   // Results against expectation: two identical drivers, one who beat their team-mate and one who did not.
-  const h = setup(107)
+  const h = testGame(107)
   const a = h.drivers.albon
   const twin = { ...clone(a), id: 'twin', name: 'Twin', teamId: null }
   h.drivers.twin = twin
@@ -161,7 +154,7 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
   check('beating the team-mate clearly adds to Overall and trailing takes away', overall(a) > overall(h.drivers.twin), `${overall(a)} against ${overall(h.drivers.twin)}`)
 
   // Rust: a season without racing.
-  const r = setup(108)
+  const r = testGame(108)
   const m = r.drivers.magnussen
   m.seat = 'none'; m.age = 30; m.longevity = 5
   const before = overall(m)
@@ -169,7 +162,7 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
   check('a season without racing costs a point or two', overall(m) <= before - 1, `${before} to ${overall(m)}`)
 
   // Qualifying form is recorded against the team-mate.
-  const q = setup(109)
+  const q = testGame(109)
   startSeason(q)
   simulateRound(q)
   check('each race records form against the team-mate', rivalDrivers(q).every((d) => d.form.n === 1) && rivalDrivers(q).every((d) => d.career.starts === 1))
@@ -178,7 +171,7 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
 
 // ---- The academy ----
 {
-  const g = setup(110)
+  const g = testGame(110)
   g.finance.cash = 80
   buildFacility(g, 'academy')
   for (let s = 0; s < 5; s++) playSeason(g, passive)
@@ -193,7 +186,7 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
 
 // ---- Rivals poach staff and bid for drivers ----
 {
-  const g = setup(111)
+  const g = testGame(111)
   g.reputation = 60
   for (const k of Object.values(g.org.keyStaff)) k.rating = 85
   let tries = 0
@@ -212,7 +205,7 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
   // A star in a backmarker's car attracts bids from a team with an empty seat.
   let bid = null
   for (let seed = 120; seed < 140 && !bid; seed++) {
-    const h = setup(seed)
+    const h = testGame(seed)
     const star = h.drivers.herta
     Object.assign(star, { pace: 97, racecraft: 95, consistency: 95, wet: 95 })
     star.contract.years = 3
@@ -233,14 +226,14 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
 
 // ---- Determinism ----
 {
-  const a = setup(150); const b = setup(150)
+  const a = testGame(150); const b = testGame(150)
   for (let s = 0; s < 3; s++) { playSeason(a, steady); playSeason(b, steady) }
   check('same seed and same choices give the same save, market included', JSON.stringify(a) === JSON.stringify(b))
 }
 
 // ---- Targets close the market ----
 {
-  const g = setup(151, { options: { decisions: true, targets: true } })
+  const g = testGame(151, { options: { decisions: true, targets: true } })
   prepareTargets(g, 10)
   startSeason(g, pickTargets(g))
   while (g.phase === 'season') { decide(g, 'random'); simulateRound(g) }
@@ -265,7 +258,7 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
   let biggestSave = 0
   let honoursOk = true
   for (const seed of [61, 62, 63, 64]) {
-    const g = setup(seed)
+    const g = testGame(seed)
     const top0 = Object.values(g.suppliers).sort((x, y) => y.power - x.power)[0].id
     for (let s = 0; s < SEASONS; s++) {
       passive(g)
@@ -304,5 +297,4 @@ const rivalDrivers = (g) => Object.values(g.drivers).filter((d) => d.teamId && d
   check('the save stays small enough for browser storage', biggestSave < 1_500_000, `${(biggestSave / 1024).toFixed(0)} KB`)
 }
 
-console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed')
-process.exit(failures ? 1 : 0)
+summarize()

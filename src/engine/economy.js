@@ -1,17 +1,17 @@
-// Money: recurring income and costs, the cash forecast, borrowing, the cost
+// Money: recurring income and costs, the cash forecast, the overdraft, the cost
 // cap and the crisis that replaces game over (design sections 4 and 5.7).
 
 import { PLAYER, ROUNDS, clamp } from './core.js'
-import { HEAD_COST, PAY, TUNNEL_RENT, ACADEMY_COST, facilityUpkeep, staffName, keyStaffSalary } from './org.js'
+import { HEAD_COST, PAY, TUNNEL_RENT, ACADEMY_COST, deptHeads, facilityUpkeep, staffName, keyStaffSalary } from './org.js'
 import { PARTS_PACKAGE_PRICE } from './data/suppliers.js'
 import { streamRng } from './rng.js'
 
 export const PRIZE = [140, 128, 117, 107, 98, 90, 83, 77, 71, 66, 61, 56] // £m by last season's position
-export const NEW_ENTRANT = 36
+const NEW_ENTRANT = 36
 export const OVERDRAFT = -5
 export const COST_CAP = 150
-export const RACE_OPS = 0.9 // £m per round
-export const CAR_BUILD = 7 // £m per season
+const RACE_OPS = 0.9 // £m per round
+const CAR_BUILD = 7 // £m per season
 export const DIFFICULTY = {
   easy: { cash: 20, owner: [20, 20, 20, 20, 12, 6], aiDev: 0.85 },
   normal: { cash: 10, owner: [20, 12, 6], aiDev: 1 },
@@ -65,13 +65,10 @@ export function headCost(dept) {
   return HEAD_COST * PAY[dept.pay].cost * (0.6 + dept.skill / 125)
 }
 
-const deptHeads = (dept) => dept.heads + dept.incoming.reduce((s, x) => s + x.heads, 0)
-
 // Recurring income and costs for one round, as things stand. `ahead` looks
 // that many rounds into the future so facility instalments drop off on time.
 export function perRound(game, ahead = 0) {
   const o = game.org
-  const f = game.finance
   const team = game.teams[PLAYER]
   const supplier = game.suppliers[team.supplier]
   const income = {
@@ -187,7 +184,7 @@ export function triggerCrisis(game, reason = 'confidence') {
 // newest hires first and without severance, until the team's running costs fit
 // its income again. A rescue clears the debt, but it cannot keep an
 // unaffordable team going, so a crisis is never a way to fund one.
-export function restructure(game) {
+function restructure(game) {
   const o = game.org
   let cut = 0
   for (let guard = 0; guard < 1000 && perRound(game).net < 0.05; guard++) {

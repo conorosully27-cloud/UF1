@@ -1,13 +1,22 @@
 // Scripted managers used by the checks. They play through the same engine
 // functions the interface calls.
 
-import { PLAYER, getStandings } from '../src/engine/core.js'
+import { PLAYER, ROUNDS, getStandings } from '../src/engine/core.js'
 import { forecast, canSpend, headCost, roundsLeft, perRound, PRIZE, DIFFICULTY } from '../src/engine/economy.js'
 import { capacity, chassisCap, plannedSpendPerRound, diminishing } from '../src/engine/development.js'
-import { buildFacility, hire, hireKeyStaff } from '../src/engine/hq.js'
+import { buildFacility, hire, hireKeyStaff, setPay } from '../src/engine/hq.js'
 import { acceptOffer, freeSlots } from '../src/engine/sponsors.js'
 import { FACILITY_COST, FACILITY_TIME, MAX_BUILDS, headcountCap, engineerCount } from '../src/engine/org.js'
-import { autoDrivers } from '../src/engine/people.js'
+import {
+  autoDrivers, offerContract, offerInterest, marketDemand, canApproach, releaseCost, releaseDriver, answerApproach, SIGNS_AT,
+} from '../src/engine/people.js'
+import { overall } from '../src/engine/data/drivers.js'
+import { backingBase } from '../src/engine/contracts.js'
+import { resolveDecision, bestChoice } from '../src/engine/decisions.js'
+import {
+  prepareTargets, startSeason, simulateRound, endSeason, changeSupplier, setPartsPackage, paceTable,
+} from '../src/engine/game.js'
+import { streamRng } from '../src/engine/rng.js'
 
 const BUILD_ORDER = ['designOffice', 'cfd', 'windTunnel', 'factory', 'raceOps', 'simulator', 'commercial']
 const tryDo = (fn) => { try { fn(); return true } catch { return false } }
@@ -79,9 +88,6 @@ export function reckless(g) {
 }
 
 // ---- Milestone 3: decisions and season targets ----
-import { resolveDecision, bestChoice } from '../src/engine/decisions.js'
-import { prepareTargets, startSeason, simulateRound, endSeason } from '../src/engine/game.js'
-import { streamRng } from '../src/engine/rng.js'
 
 // mode: 'best' takes the option the valuation prefers, 'worst' the other, 'random' a coin toss.
 export function decide(g, mode = 'best') {
@@ -110,13 +116,6 @@ export function playFullSeason(g, manager, { level = 'standard', choose = 'best'
 }
 
 // ---- Milestone 5: the balance managers (design section 9) ----
-import { offerContract, offerInterest, marketDemand, canApproach, releaseCost, releaseDriver, answerApproach, SIGNS_AT } from '../src/engine/people.js'
-import { changeSupplier, setPartsPackage, paceTable } from '../src/engine/game.js'
-import { setPay } from '../src/engine/hq.js'
-import { overall } from '../src/engine/data/drivers.js'
-import { backingBase } from '../src/engine/contracts.js'
-import { ROUNDS } from '../src/engine/core.js'
-
 const raceDrivers = (g) => g.teams[PLAYER].drivers.map((id) => g.drivers[id]).filter((d) => !d.contract?.expired)
 
 // What a driver is worth to the team per season, in £m, against what they cost.
@@ -224,7 +223,6 @@ export function competent(g) {
     if (freeSlots(g, o.tier) > 0) tryDo(() => acceptOffer(g, o.id, g.finance.cash < 5 ? 'guaranteed' : 'balanced'))
   }
   const car = g.teams[PLAYER].car
-  const o = g.org
   const size = capacity(g).aero > 12 ? 'package' : 'major'
   g.dev.repeat.aero = { area: 'aero', size, approach: 'standard' }
   const roomChassis = car.chassis < chassisCap(g) - 1

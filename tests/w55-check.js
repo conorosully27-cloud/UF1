@@ -8,21 +8,17 @@
 //   5. Teammates boxing on the same lap queue in the box.
 // Usage: node tests/w55-check.js
 
-import { newGame, startSeason, buildEntries } from '../src/engine/game.js'
+import { startSeason, buildEntries } from '../src/engine/game.js'
 import { beginWeekend, beginPractice, runPractice, toQualifying, startRace, handOver, finishWeekend, incidentDue, resolveIncident } from '../src/engine/live.js'
 import { forceDecision, optionValue } from '../src/engine/decisions.js'
 import { fridayWeather, practiceRun, setRunKind, SETUP } from '../src/engine/practice.js'
 import { createRace, runToEnd } from '../src/engine/weekend.js'
 import { currentTrack } from '../src/engine/core.js'
 import { streamRng } from '../src/engine/rng.js'
+import { testGame, check, summarize } from './helpers.js'
 
-const setup = (seed, extra = {}) => newGame({ seed, teamName: 'Test GP', supplier: 'ferrari', driverIds: ['herta', 'doohan'], reserveId: 'crawford', options: { decisions: true, targets: false }, involvement: 'live', ...extra })
+const setup = (seed, extra = {}) => testGame(seed, { reserveId: 'crawford', options: { decisions: true, targets: false }, involvement: 'live', ...extra })
 
-let failures = 0
-const check = (name, ok, detail = '') => {
-  if (!ok) failures++
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`)
-}
 const mine = (st) => st.cars.filter((c) => c.e.isPlayer)
 
 // A live weekend with a named card, its chance forced to come up (`roll` 0)
@@ -195,5 +191,4 @@ function play(id, choice, roll, seed = 3) {
   check('in a dry race with no safety car, strategists split the stops', calmStacks / calm < 0.1, `${calmStacks} in ${calm} such races; ${stacks} in all ${races}`)
 }
 
-console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed')
-process.exit(failures ? 1 : 0)
+summarize()

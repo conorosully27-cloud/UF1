@@ -3,7 +3,7 @@
 // driver reviews, the three-stage winter market, loans and recalls, the
 // academy, new drivers and retirement.
 
-import { PLAYER, ROUNDS, clamp, year } from './core.js'
+import { PLAYER, clamp, year } from './core.js'
 import { overall } from './data/drivers.js'
 import { DRIVER_FIRST, DRIVER_LAST } from './data/names.js'
 import { salaryDemand, ambition, backingBase, backingRoll } from './contracts.js'
@@ -28,12 +28,12 @@ const HAND_LONGEVITY = { hamilton: 4, alonso: 5, hulkenberg: 3, bottas: 2, perez
 const exactOverall = (d) => 0.4 * d.pace + 0.25 * d.racecraft + 0.2 * d.consistency + 0.15 * d.wet
 const teamName = (game, id) => game.teams[id]?.name ?? id
 
-export function teamRep(game, teamId) {
+function teamRep(game, teamId) {
   return teamId === PLAYER ? game.reputation : game.rivals[teamId].reputation
 }
 
 // ---- Traits ----
-export function initDriverTraits(game, d) {
+function initDriverTraits(game, d) {
   const rng = streamRng(game.seed, 'traits', d.id)
   const ovr = exactOverall(d)
   d.longevity ??= HAND_LONGEVITY[d.id] ?? rng.int(-2, 5)
@@ -83,7 +83,7 @@ const isFree = (d) => !d.teamId && !d.retired
 
 // How a rival team rates a driver: the true Overall blended with results
 // against the team-mate, which are noisy, so teams sometimes misjudge.
-export function perceived(game, teamId, d) {
+function perceived(game, teamId, d) {
   const rng = streamRng(game.seed, 'scout', teamId, d.id, game.season)
   const ovr = exactOverall(d)
   let v = ovr + clamp(-formMean(d) / FORM_BAND, -3, 3) + rng.normal(0, 1.5)
@@ -360,7 +360,7 @@ function signForRival(game, teamId, d, why = '') {
 
 // Rivals with an empty seat sign the best driver they can attract. A team
 // well above another can also buy out that team's driver.
-export function rivalSignings(game, final = false) {
+function rivalSignings(game, final = false) {
   const stage = game.market.stage
   const order = Object.values(game.teams).filter((t) => !t.isPlayer).sort((a, b) => teamRep(game, b.id) - teamRep(game, a.id))
   for (let pass = 0; pass < 3; pass++) {
@@ -398,7 +398,7 @@ function buyoutTarget(game, t, bestFree, stage) {
 }
 
 // Which free drivers rival teams are chasing, for the "rival offers" factor.
-export function computeRivalTargets(game) {
+function computeRivalTargets(game) {
   const out = {}
   if (!game.market || game.market.closed) { if (game.market) game.market.rivalTargets = out; return }
   for (const t of Object.values(game.teams)) {
@@ -725,5 +725,3 @@ export function autoDrivers(game, { maxSalary = null, pick = (d) => overall(d) }
   }
   for (const id of game.teams[PLAYER].drivers.slice()) if (game.drivers[id].contract?.expired && raceSeats(game).length >= 2) leavePlayer(game, id)
 }
-
-export { ROUNDS }

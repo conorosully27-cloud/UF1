@@ -2,10 +2,10 @@ import React, { useState } from 'react'
 import { PLAYER, overall } from '../engine/game.js'
 import {
   offerContract, offerInterest, marketDemand, canApproach, advanceMarket, answerApproach, releaseDriver, releaseCost,
-  rivalOffers, releaseFee, MARKET_STAGES, APPROACHES_PER_WINTER, SIGNS_AT, STAGE_DISCOUNT,
+  rivalOffers, releaseFee, MARKET_STAGES, APPROACHES_PER_WINTER, SIGNS_AT, STAGE_DISCOUNT, RELEASE_SHARE,
 } from '../engine/people.js'
 import { backingBase } from '../engine/contracts.js'
-import { money, teamColor } from './format.js'
+import { money, pct, teamColor } from './format.js'
 import Face, { FaceName } from './Face.jsx'
 import { interestMood } from './faces.js'
 
@@ -162,7 +162,7 @@ export default function DriversTab({ game, act }) {
         </table>
       </div>
       {!pre && <p className="muted">Drivers can be signed and released in pre-season, before the season's targets are set.</p>}
-      <p className="muted">Ratings change at mid-season and at season end: young drivers grow towards a hidden potential, veterans fade, and results against the team-mate add or take away a point. Releasing a driver costs {Math.round(60)}% of the salary left on the contract.</p>
+      <p className="muted">Ratings change at mid-season and at season end: young drivers grow towards a hidden potential, veterans fade, and results against the team-mate add or take away a point. Releasing a driver costs {pct(RELEASE_SHARE)} of the salary left on the contract.</p>
 
       <Approaches game={game} act={act} />
       <MarketStatus game={game} act={act} />

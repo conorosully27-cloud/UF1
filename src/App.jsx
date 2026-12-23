@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { newGame, startSeason, simulateRound, endSeason, prepareTargets, backToPreseason, currentTrack, year, playerPosition, PLAYER, SAVE_VERSION, migrateSave } from './engine/game.js'
+import { newGame, startSeason, simulateRound, endSeason, prepareTargets, backToPreseason, currentTrack, year, playerPosition, overall, PLAYER, SAVE_VERSION, migrateSave } from './engine/game.js'
 import { forecast } from './engine/economy.js'
 import { plannedSpendPerRound, tighteningPlan, AREAS } from './engine/development.js'
-import NewGame from './ui/NewGame.jsx'
+import NewGame, { LiveryPicker } from './ui/NewGame.jsx'
 import WeekendReport, { TrackLine } from './ui/Weekend.jsx'
 import { Standings, Results, Grid } from './ui/Tables.jsx'
 import CarTab from './ui/CarTab.jsx'
@@ -19,12 +19,11 @@ import { MomentContext, MomentLayer, useMoments } from './ui/Moments.jsx'
 import { resultMoments, deciderMoment, titleFightMoment, ownerMoment, redMoment, crisisMoment, signedMoment, leftMoment, sponsorMoment } from './ui/raceMoments.js'
 import { titleDecider, titleFight } from './engine/highlights.js'
 import { deferredIncident } from './engine/decisions.js'
-import { overall } from './engine/game.js'
 import { seatsReady } from './engine/people.js'
 import { ordinal, money, onColor } from './ui/format.js'
 import Badge from './ui/Badge.jsx'
 import { livery } from './ui/livery.js'
-import { LiveryPicker } from './ui/NewGame.jsx'
+import { Seg } from './ui/weekendParts.jsx'
 
 const KEY = 'uf1-save'
 
@@ -214,10 +213,6 @@ function SettingsTab({ game, act, theme, setTheme }) {
   )
 }
 
-function Seg({ options, value, onPick }) {
-  return <div className="seg">{options.map(([k, label]) => <button key={k} className={value === k ? 'on' : ''} onClick={() => onPick(k)}>{label}</button>)}</div>
-}
-
 function SaveTab({ game, setGame }) {
   const file = useRef(null)
   const [msg, setMsg] = useState('')
@@ -379,7 +374,7 @@ export default function App() {
       {tab === 'hq' && <HqTab game={game} act={act} />}
       {tab === 'drivers' && <DriversTab game={game} act={act} />}
       {tab === 'commercial' && <CommercialTab game={game} act={act} />}
-      {tab === 'finance' && <FinanceTab game={game} act={act} />}
+      {tab === 'finance' && <FinanceTab game={game} />}
       {tab === 'team' && <TeamTab game={game} act={act} />}
       {tab === 'targets' && <TargetsTab game={game} />}
       {tab === 'decisions' && <DecisionLog game={game} />}

@@ -1,15 +1,13 @@
-// Qualifying (DESIGN.md 5.10): three knockout sessions, run in two stages each
-// so the live weekend can play them as they happen. Split from weekend.js,
-// which re-exports all of this and runs qualifying when it sets up a race.
+// Qualifying (DESIGN.md 5.10): three knockout sessions. In each one a car runs
+// once, late, or twice: an early banker lap and a late attempt. Each run takes a
+// new set of Softs while there is one left. The track gets quicker, a flag can
+// spoil the late laps, and rain or a drying track decides which of the two runs
+// counts. Each session runs in two stages, so the live weekend can play it as
+// it happens. weekend.js re-exports all of this and runs it to set up a race.
 
 import { mixRng } from './rng.js'
 import { SIM, idealWing, wingLoss, wetSetupEffect, gridUp } from './weekend.js'
 
-// Qualifying (DESIGN.md 5.10): three knockout sessions. In each one a
-// car runs once, late, or twice: an early banker lap and a late attempt. Each
-// run takes a new set of Softs while there is one left. The track gets
-// quicker, a flag can spoil the late laps, and rain or a drying track decides
-// which of the two runs counts.
 export const QUALI = {
   sets: 4, // new Soft sets for qualifying
   usedTyre: 0.3, // seconds slower on a used set

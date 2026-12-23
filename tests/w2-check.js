@@ -4,7 +4,7 @@
 // objectives pay out at a sensible rate.
 // Usage: node tests/w2-check.js [weekends]
 
-import { newGame, startSeason, simulateRound, endSeason, PLAYER } from '../src/engine/game.js'
+import { startSeason, simulateRound, endSeason, PLAYER } from '../src/engine/game.js'
 import {
   beginWeekend, setWing, runQualifying, setStartTyre, setOrders, startRace, answerCall, nextLap, handOver, finishWeekend, boxCar,
   objectivesNow, quickFinish, weekendActive, playToMoment,
@@ -13,16 +13,11 @@ import { LIVE_CALLS } from '../src/engine/decisions.js'
 import { OBJECTIVE_REWARD } from '../src/engine/highlights.js'
 import { steady } from './bot.js'
 import { clone, mean } from '../src/engine/util.js'
+import { testGame, check, expectThrow, summarize } from './helpers.js'
 
 const WEEKENDS = Number(process.argv[2] || 32)
-const setup = (seed, extra = {}) => newGame({ seed, teamName: 'Test GP', supplier: 'ferrari', driverIds: ['herta', 'doohan'], options: { decisions: false, targets: false }, involvement: 'live', ...extra })
+const setup = (seed, extra = {}) => testGame(seed, { involvement: 'live', ...extra })
 
-let failures = 0
-const check = (name, ok, detail = '') => {
-  if (!ok) failures++
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`)
-}
-const expectThrow = (fn) => { try { fn(); return false } catch { return true } }
 const finish = (res) => res.race.filter((r) => r.teamId === PLAYER).map((r) => (r.status === 'dnf' ? 23 : r.pos))
 
 // Plays one live weekend: `policy(call, game)` picks each option, `beforeLap` can change orders.
@@ -186,7 +181,7 @@ for (const car of [MIDFIELD, null]) {
     continue
   }
   console.log(`      average finish per car: follow ${m.follow.toFixed(2)}, best estimate ${m.best.toFixed(2)}, worst estimate ${m.worst.toFixed(2)}, quick ${m.quick.toFixed(2)} (${WEEKENDS} weekends)`)
-  console.log(`      calls: ${(calls / weekends).toFixed(1)} a weekend; ${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(', ')}`)
+  console.log(`      calls: ${(calls / weekends).toFixed(1)} a weekend; ${Object.entries(kinds).map(([k, times]) => `${k} ${times}`).join(', ')}`)
   check('the pit wall raises calls most weekends', calls / weekends >= 1, `${(calls / weekends).toFixed(1)} a weekend`)
   check('every call has an estimate for each option and a recommendation among them', callsWithEstimates === total && recOk === total)
   check('following the strategist on the pit wall finishes close to the quick path', Math.abs(m.follow - m.quick) < 1, `${m.follow.toFixed(2)} vs ${m.quick.toFixed(2)}`)
@@ -224,7 +219,7 @@ for (const car of [MIDFIELD, null]) {
   const rates = []
   const conf = []
   for (let seed = 700; seed < 712; seed++) {
-    const g = newGame({ seed, teamName: 'Test GP', supplier: 'ferrari', driverIds: ['herta', 'doohan'], options: { decisions: false, targets: false } })
+    const g = testGame(seed)
     for (let s = 0; s < 2; s++) {
       steady(g)
       startSeason(g)
@@ -239,5 +234,4 @@ for (const car of [MIDFIELD, null]) {
   check('a season of objectives is worth a few points of owner confidence, not twenty', mean(conf) >= 2 && mean(conf) <= 9, `${mean(conf).toFixed(1)} a season`)
 }
 
-console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed')
-process.exit(failures ? 1 : 0)
+summarize()

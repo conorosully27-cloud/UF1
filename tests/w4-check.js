@@ -5,22 +5,17 @@
 // race is always run.
 // Usage: node tests/w4-check.js [weekends]
 
-import { newGame, startSeason, PLAYER } from '../src/engine/game.js'
+import { startSeason, PLAYER } from '../src/engine/game.js'
 import {
   beginWeekend, beginPractice, toQualifying, setWing, startRace, nextLap, setAutoCalls, finishWeekend, playsPractice, playsQualifying,
 } from '../src/engine/live.js'
 import { practiceRun, setBalance, setRunKind, idealBalance, engineersBalance, balanceLoss, SETUP } from '../src/engine/practice.js'
 import { teamOps } from '../src/engine/core.js'
+import { testGame, check, expectThrow, summarize } from './helpers.js'
 
 const N = Number(process.argv[2] || 400)
-const setup = (seed, extra = {}) => newGame({ seed, teamName: 'Test GP', supplier: 'ferrari', driverIds: ['herta', 'doohan'], options: { decisions: false, targets: false }, involvement: 'live', ...extra })
+const setup = (seed, extra = {}) => testGame(seed, { involvement: 'live', ...extra })
 
-let failures = 0
-const check = (name, ok, detail = '') => {
-  if (!ok) failures++
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`)
-}
-const expectThrow = (fn) => { try { fn(); return false } catch { return true } }
 const mine = (st) => st.cars.filter((c) => c.e.isPlayer)
 
 function weekend(seed) {
@@ -149,5 +144,4 @@ function weekend(seed) {
   check('and the result is filed', res.race.length === 24 && !g.weekend)
 }
 
-console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed')
-process.exit(failures ? 1 : 0)
+summarize()

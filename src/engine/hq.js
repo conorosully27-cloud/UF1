@@ -1,15 +1,15 @@
 // HQ actions: facilities, workforce and key staff (design sections 5.4, 5.5).
 
-import { ROUNDS, clamp, clock } from './core.js'
+import { ROUNDS, clamp } from './core.js'
 import {
   FACILITIES, FACILITY_COST, FACILITY_TIME, MAX_BUILDS, DEPTS, ROLES, PAY,
-  headcountCap, engineerCount, skillTarget, staffName, keyStaffSalary,
+  headcountCap, deptHeads, engineerCount, skillTarget, staffName, keyStaffSalary,
 } from './org.js'
 import { canSpend, spend, capRoom, headCost, inOverdraft } from './economy.js'
 import { streamRng } from './rng.js'
 
-export const ONBOARDING_ROUNDS = 3
-export const SEVERANCE = 0.25 // share of a year's pay
+const ONBOARDING_ROUNDS = 3
+const SEVERANCE = 0.25 // share of a year's pay
 
 const frozen = (game) => game.finance.austerity > 0
 
@@ -17,7 +17,6 @@ export function buildFacility(game, id) {
   const def = FACILITIES[id]
   const fac = game.org.facilities[id]
   if (!def) throw new Error('Unknown facility')
-  if (def.locked) throw new Error(`${def.name} arrives in a later milestone`)
   if (frozen(game)) throw new Error('Building is frozen during the austerity period')
   if (fac.level >= 5) throw new Error(`${def.name} is already at level 5`)
   if (fac.building) throw new Error(`${def.name} is already being upgraded`)
@@ -38,7 +37,7 @@ export function hire(game, dept, n) {
   if (inOverdraft(game)) throw new Error('Hiring is frozen until the team is out of the red')
   const cap = headcountCap(game.org, dept)
   const engineers = dept === 'aero' || dept === 'mech'
-  const current = engineers ? engineerCount(game.org) : d.heads + d.incoming.reduce((s, x) => s + x.heads, 0)
+  const current = engineers ? engineerCount(game.org) : deptHeads(d)
   if (current + n > cap) throw new Error(`${engineers ? 'The Design Office' : 'That facility'} only has room for ${cap - current} more`)
   if (dept !== 'commercial' && capRoom(game) < n * headCost(d)) throw new Error('This would break the cost cap')
   d.incoming.push({ heads: n, roundsLeft: ONBOARDING_ROUNDS })
@@ -128,5 +127,3 @@ export function progressOrg(game) {
   // The market turns over twice a season.
   if (game.round === ROUNDS / 2) refreshStaffMarket(game)
 }
-
-export { clock }

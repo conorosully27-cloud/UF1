@@ -3,6 +3,7 @@ import { describeDecision, resolveDecision } from '../engine/decisions.js'
 import { LEVELS, CATEGORIES, targetProgress } from '../engine/targets.js'
 import { ROLES } from '../engine/org.js'
 import { ROUNDS } from '../engine/core.js'
+import { PROJECTION_RUNS } from '../engine/game.js'
 
 const fmt = (t, value) => {
   if (t.id === 'cash' || t.id === 'sponsor') return `£${value.toFixed(1)}m`
@@ -77,7 +78,7 @@ export function TargetPicker({ game, onStart, onBack }) {
     <div>
       <h2>Season targets</h2>
       <p>Pick one objective in each category and how ambitious to be. A reward is paid only at the level you choose; reaching a lower mark pays nothing. Every missed target costs 5 owner confidence (currently {game.confidence.toFixed(0)}); meeting all three adds 3 reputation.</p>
-      <p className="muted">The marks come from 150 quick simulations of your season under average management. Results targets are set so that average team reaches Safe about four times in five, Standard about half the time and Stretch about one time in five. Cash, sponsor, development and facility targets are set against what an average manager would do, so they depend mostly on your choices.</p>
+      <p className="muted">The marks come from {PROJECTION_RUNS} quick simulations of your season under average management. Results targets are set so that average team reaches Safe about four times in five, Standard about half the time and Stretch about one time in five. Cash, sponsor, development and facility targets are set against what an average manager would do, so they depend mostly on your choices.</p>
       {cats.map((c) => (
         <div className="panel" key={c}>
           <h3 style={{ marginTop: 0 }}>{CATEGORIES[c].label}</h3>
@@ -95,7 +96,7 @@ export function TargetPicker({ game, onStart, onBack }) {
               ))}
             </tbody>
           </table>
-          <p className="muted">Reward if met: {Object.entries(LEVELS).map(([id, l]) => `${l.label}: ${CATEGORIES[c].reward(l.mult)}, +${l.confidence} owner confidence`).join(' · ')}</p>
+          <p className="muted">Reward if met: {Object.values(LEVELS).map((l) => `${l.label}: ${CATEGORIES[c].reward(l.mult)}, +${l.confidence} owner confidence`).join(' · ')}</p>
         </div>
       ))}
       <button onClick={onBack}>Back to pre-season</button>{' '}

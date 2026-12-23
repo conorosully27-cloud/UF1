@@ -16,7 +16,6 @@ export function raceGap(r) {
   return `+${r.gap.toFixed(1)} s`
 }
 
-
 export const pct = (x) => `${Math.round(x * 100)}%`
 
 // Three-letter timing-screen code from a driver's surname.
@@ -25,10 +24,13 @@ export const carCode = (name) => name.split(' ').slice(-1)[0].normalize('NFD').r
 const FALLBACK_COLORS = { mercedes: '#27f4d2', mclaren: '#ff8000', ferrari: '#e8002d', redbull: '#3671c6', racingbulls: '#6692ff', alpine: '#ff87bc', haas: '#b6babd', audi: '#c8a27a', williams: '#1868db', aston: '#229971', cadillac: '#d4af37', player: '#ff5a36' }
 export const teamColor = (game, id) => game.teams[id]?.color ?? FALLBACK_COLORS[id] ?? '#8b93a3'
 
+// A #rrggbb colour as its three channels, 0 to 255.
+export function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255] }
+
 // Dark or light text on a team colour.
 export function onColor(hex) {
-  const n = parseInt(hex.slice(1), 16)
-  const lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255
+  const [r, g, b] = rgb(hex)
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255
   return lum > 0.62 ? '#111' : '#fff'
 }
 
@@ -36,7 +38,6 @@ export function onColor(hex) {
 // glance: the first takes the team colour, the second a colour chosen to
 // stand well apart from it.
 const SECOND_COLORS = ['#ffd23f', '#00d1ff', '#f2f2f2', '#b48cff', '#3ddc84', '#ff4fa3']
-function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255] }
 export function secondColor(first) {
   const a = rgb(first)
   const dist = (c) => { const b = rgb(c); return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 }

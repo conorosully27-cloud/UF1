@@ -56,7 +56,7 @@ export const stintAge = (st, c) => st.lap - c.stints[c.stints.length - 1].lap
 
 export const dc = (game, c) => ({ '--dc': driverColor(game, c.id, c.e.slot) })
 
-export function Objectives({ game }) {
+function Objectives({ game }) {
   const list = objectivesNow(game)
   return (
     <div className="chips">

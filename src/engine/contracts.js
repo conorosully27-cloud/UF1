@@ -8,7 +8,7 @@ import { streamRng } from './rng.js'
 
 const SALARY_KNOTS = [[75, 0.5], [80, 1.5], [85, 5], [90, 15], [95, 35]]
 
-export function baseSalary(ovr) {
+function baseSalary(ovr) {
   if (ovr <= 75) return Math.max(0.15, 0.5 * Math.pow(0.8, 75 - ovr))
   if (ovr >= 95) return 35 * Math.pow(1.15, ovr - 95)
   for (let i = 0; i < SALARY_KNOTS.length - 1; i++) {
@@ -32,7 +32,7 @@ export function ambition(driver) {
 }
 
 // Interest before the offer and the hidden personal factor. 60 signs.
-export function baseInterest(driver, reputation) {
+function baseInterest(driver, reputation) {
   const appeal = Math.max(-25, Math.min(25, (reputation - ambition(driver)) / 2))
   const hunger = driver.seat === 'other' ? 5 : 15
   return Math.round(50 + appeal + hunger)

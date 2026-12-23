@@ -116,7 +116,6 @@ const MECH_REASONS = ['power unit', 'gearbox', 'hydraulics', 'brakes', 'suspensi
 
 // Labels for the race's random streams.
 const RNG = { pit: 1, call: 2, car: 3, resolve: 4, neutral: 5, sc: 6, sclap: 7, start: 8, plan: 9, red: 10, timed: 15, blame: 16 }
-const carIndex = (state, c) => c.idx
 
 export function carScore(car, w) {
   return w.aero * car.aero + w.chassis * car.chassis + w.power * car.power
@@ -130,15 +129,21 @@ export function crashChance(consistency) {
   return 0.010 + (100 - consistency) * 0.0014
 }
 
+// Adds one set of weekend effects to another: multipliers multiply, other
+// numbers add up, and anything else replaces what was there.
+export function mergeMods(into, mods) {
+  for (const [k, v] of Object.entries(mods)) {
+    if (typeof v !== 'number') into[k] = v
+    else if (k === 'mechMult' || k === 'errMult' || k === 'stratSd') into[k] = (into[k] ?? 1) * v
+    else into[k] = (into[k] ?? 0) + v
+  }
+}
+
 // Adds a weekend effect to a car once the weekend's state exists (an
 // incident decided on Saturday or Sunday), as if it had been there from the
-// start: the same rules as building the entries.
+// start.
 export function addCarMods(c, mods) {
-  for (const [k, v] of Object.entries(mods)) {
-    if (typeof v !== 'number') c.m[k] = v
-    else if (k === 'mechMult' || k === 'errMult' || k === 'stratSd') c.m[k] = (c.m[k] ?? 1) * v
-    else c.m[k] = (c.m[k] ?? 0) + v
-  }
+  mergeMods(c.m, mods)
   if (mods.racePace) c.pace += mods.racePace
   if (mods.qualiPace) c.qBase += mods.qualiPace
   c.pMech = mechFailureChance(c.e.car.reliability) * (c.m.mechMult || 1) + (c.m.dnfAdd || 0)
@@ -188,7 +193,7 @@ export function wearRate(state, c) {
 }
 
 // Seconds over a stint of `laps` laps on `comp`, starting at `age` laps of wear, in the dry.
-export function stintTime(comp, laps, rate, age = 0) {
+function stintTime(comp, laps, rate, age = 0) {
   if (laps <= 0) return 0
   const T = TYRES[comp]
   const a0 = age
@@ -346,10 +351,10 @@ export function createRace(track, entries, rng, opts = {}) {
     for (let s = 0; s < laps; s++) cond[s] = s < until ? 'wet' : 'damp'
   } else if (raceWeather === 'mixed') {
     const len = rng.int(Math.floor(laps / 3), Math.floor((2 * laps) / 3))
-    const start = rng.chance(0.5) ? 0 : laps - len
-    for (let s = start; s < start + len; s++) cond[s] = 'damp'
+    const from = rng.chance(0.5) ? 0 : laps - len
+    for (let s = from; s < from + len; s++) cond[s] = 'damp'
     // Sometimes a heavier spell in the middle of the shower.
-    if (len >= 4 && rng.chance(0.3)) for (let s = start + Math.floor(len / 3); s < start + Math.ceil((2 * len) / 3); s++) cond[s] = 'wet'
+    if (len >= 4 && rng.chance(0.3)) for (let s = from + Math.floor(len / 3); s < from + Math.ceil((2 * len) / 3); s++) cond[s] = 'wet'
   }
   const wetShare = cond.filter((x) => x !== 'dry').length / laps
   for (const c of cars) {
@@ -433,7 +438,7 @@ const byOrder = (state) => state.order.map((i) => state.cars[i])
 // { comp, reason } to box, or null to stay out. `rng` decides timing for a
 // rival pit wall (or a function making it, called only if needed); without it
 // the answer is the strategist's advice.
-export function strategistCall(state, c, lap, rngOrMake = null, neutral = state.neutralNow) {
+function strategistCall(state, c, lap, rngOrMake = null, neutral = state.neutralNow) {
   if (c.status !== 'running') return null
   let made = null
   const rng = rngOrMake && { chance: (p) => (made ??= typeof rngOrMake === 'function' ? rngOrMake() : rngOrMake).chance(p) }
@@ -602,7 +607,7 @@ export function stepRace(state, orders = {}) {
   const lap = state.lap
   const laps = state.laps
   const track = state.track
-  const R = (label, c) => mixRng(state.key, lap + 1, RNG[label], c ? carIndex(state, c) + 1 : 0)
+  const R = (label, c) => mixRng(state.key, lap + 1, RNG[label], c ? c.idx + 1 : 0)
   for (const [id, o] of Object.entries(orders)) {
     const c = state.cars.find((x) => x.id === id)
     if (!c) continue
@@ -891,7 +896,7 @@ function safetyCar(state, list, lap, rng) {
 // A race saved by an earlier build (version 2), which counted the race in
 // steps (`seg`, `S` steps of `segLaps` laps: blocks of about five laps before
 // W6, single laps after): converted to laps, so it carries on lap by lap.
-export const RACE_STATE_VERSION = 3
+const RACE_STATE_VERSION = 3
 export const oldRaceState = (st) => !!st && (st.v ?? 0) < RACE_STATE_VERSION
 export function upgradeRaceState(st) {
   if (!oldRaceState(st)) return st

@@ -1,7 +1,7 @@
 // Milestone 3 check: the A/B decision deck and season targets.
 // Usage: node tests/m3-check.js [target-seasons]
 
-import { newGame, startSeason, simulateRound, endSeason, prepareTargets, PLAYER } from '../src/engine/game.js'
+import { startSeason, simulateRound, endSeason, prepareTargets, PLAYER } from '../src/engine/game.js'
 import { DECK, NO_REPEAT, describeDecision, resolveDecision, forceDecision, bestChoice, optionValue, oddsText } from '../src/engine/decisions.js'
 import { LEVELS, averageManager, chooseTargets, targetProgress } from '../src/engine/targets.js'
 import { ROLES } from '../src/engine/org.js'
@@ -9,19 +9,13 @@ import { startProject } from '../src/engine/development.js'
 import { autoDrivers } from '../src/engine/people.js'
 import { steady, decide, pickTargets, playFullSeason } from './bot.js'
 import { clone } from '../src/engine/util.js'
+import { testGame, check, expectThrow, summarize } from './helpers.js'
 
 // FAST=1 (npm run test:fast) runs smaller samples: the same checks, less precise.
 const FAST = !!process.env.FAST
 const TARGET_SEASONS = Number(process.argv[2] || (FAST ? 10 : 60))
 const LONG_SEASONS = FAST ? 3 : 8
-const setup = (seed, extra = {}) => newGame({ seed, teamName: 'Test GP', supplier: 'ferrari', driverIds: ['zhou', 'herta'], reserveId: 'crawford', ...extra })
-
-let failures = 0
-const check = (name, ok, detail = '') => {
-  if (!ok) failures++
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + detail : ''}`)
-}
-const expectThrow = (fn) => { try { fn(); return false } catch { return true } }
+const setup = (seed, extra = {}) => testGame(seed, { driverIds: ['zhou', 'herta'], reserveId: 'crawford', options: {}, ...extra })
 
 function hasBadNumber(x, path = '') {
   if (typeof x === 'number') return Number.isFinite(x) ? null : path
@@ -273,5 +267,4 @@ function hasBadNumber(x, path = '') {
   console.log(`Same save taking the other option every time: positions ${worst.rows.join(', ')}; owner confidence ${worst.g.confidence.toFixed(0)}; crises ${worst.g.finance.crises}`)
 }
 
-console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed')
-process.exit(failures ? 1 : 0)
+summarize()

@@ -5,8 +5,8 @@
 
 import { PLAYER, ROUNDS, clamp, clock, currentTrack, effectiveCar, playerPosition, playerDrivers } from './core.js'
 import { earn, spend, forecast, OVERDRAFT } from './economy.js'
-import { capacity, diminishing, chassisCap, rushFirstBuild, plannedSpendPerRound } from './development.js'
-import { headcountCap, engineerCount } from './org.js'
+import { SIZES, capacity, diminishing, chassisCap, rushFirstBuild, plannedSpendPerRound } from './development.js'
+import { headcountCap, engineerCount, deptHeads } from './org.js'
 import { mechFailureChance, crashChance } from './weekend.js'
 import { streamRng } from './rng.js'
 import { DECK } from './data/deck.js'
@@ -36,9 +36,8 @@ export const deferredIncident = (game) => {
 }
 const BY_ID = Object.fromEntries(DECK.map((d) => [d.id, d]))
 const WEEKEND_TYPES = new Set(['Race weekend', 'Reliability'])
-const SIZE_GAIN = { minor: 1.0, major: 2.5, package: 6.0 }
 
-export function decisionContext(game) {
+function decisionContext(game) {
   const drivers = playerDrivers(game)
   return {
     track: currentTrack(game), car: game.teams[PLAYER].car, eff: effectiveCar(game, PLAYER), drivers,
@@ -153,7 +152,7 @@ function applyEffect(game, e, st) {
   if ('heads' in e) {
     const [dept, n] = e.heads
     const eng = dept === 'aero' || dept === 'mech'
-    const used = eng ? engineerCount(o) : o.staff[dept].heads + o.staff[dept].incoming.reduce((s, x) => s + x.heads, 0)
+    const used = eng ? engineerCount(o) : deptHeads(o.staff[dept])
     const add = Math.min(n, headcountCap(o, dept) - used)
     if (add > 0) o.staff[dept].incoming.push({ heads: add, roundsLeft: 1 })
   }
@@ -315,7 +314,7 @@ function effectValue(game, c, e, rain) {
   if ('completeBuild' in e) {
     const p = c.dev.builds[0]
     const mult = e.completeBuild.mult ?? 1
-    if (p) { const gain = SIZE_GAIN[p.size] * diminishing(c.car[p.area]); v += 0.12 * gain * mult - (1 - mult) * gain * 0.9 }
+    if (p) { const gain = SIZES[p.size].gain * diminishing(c.car[p.area]); v += 0.12 * gain * mult - (1 - mult) * gain * 0.9 }
   }
   if ('nextUpgrade' in e) v -= (1 - e.nextUpgrade[1]) * 0.9
   if ('dealBonusOff' in e) { const d = c.deals.find((x) => x.id === e.dealBonusOff); if (d) v -= d.bonus * 0.45 }
@@ -343,7 +342,7 @@ export function bestChoice(game, dec = game.decision) {
   return optionValue(game, 'a', dec) >= optionValue(game, 'b', dec) ? 'a' : 'b'
 }
 
-export { DECK, BY_ID }
+export { DECK }
 
 // Puts a named decision on the table if it applies right now. For tests.
 export function forceDecision(game, id) {
