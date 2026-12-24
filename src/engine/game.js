@@ -24,6 +24,7 @@ import { averageManager, buildOffer, outlookFrom, chooseTargets, resolveTargets 
 import { initPeople, recordRace, peopleMidSeason, peopleWinter, closeMarket, seatsReady } from './people.js'
 import { rivalReputationWinter, rivalFormEvents, supplierDrift, staffApproaches } from './world.js'
 import { initialHonours, honoursRound, honoursSeason } from './honours.js'
+import { fileRace, fileSeason, seasonAwards } from './paddock.js'
 import { weekendObjectives, settleObjectives, recordPace, driverRatings, seasonReview } from './highlights.js'
 
 export { SAVE_VERSION, START_YEAR, PLAYER, START_REPUTATION, year, currentTrack, effectiveCar, getStandings, playerPosition, paceTable, overall }
@@ -287,6 +288,7 @@ export function simulateRound(game) {
 // review, objectives, the crisis check and the next decision.
 export function postRace(game, result, objectives = []) {
   recordRace(game, result)
+  fileRace(game, result)
   const had = new Set(Object.keys(game.honours.firsts))
   honoursRound(game, result)
   // Career firsts from this race (first point, podium, win, pole, Q2, Q3), for the moments on screen.
@@ -397,7 +399,9 @@ export function endSeason(game) {
     constructors: st.constructors.map((c, i) => ({ pos: i + 1, id: c.id, name: c.name, points: c.points })),
     drivers: st.drivers.slice(0, 10).map((d, i) => ({ pos: i + 1, id: d.id, name: d.name, teamId: d.teamId, points: d.points, wins: d.wins })),
     playerPos: st.constructors.indexOf(me) + 1, playerPoints: me.points, playerBest: me.best, playerWins: me.wins, playerPodiums: me.podiums,
+    awards: seasonAwards(game),
   }
+  fileSeason(game)
   game.history.push(summary)
   game.news = []
   honoursSeason(game, summary)

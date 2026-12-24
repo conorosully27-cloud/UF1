@@ -8,6 +8,7 @@ import { backingBase } from '../engine/contracts.js'
 import { money, pct, teamColor } from './format.js'
 import Face, { FaceName } from './Face.jsx'
 import { interestMood } from './faces.js'
+import { DriverName } from './parts.jsx'
 
 const trend = (d) => {
   const x = overall(d) - d.lastOverall
@@ -120,7 +121,7 @@ export default function DriversTab({ game, act }) {
     return (
       <React.Fragment key={d.id}>
         <tr>
-          <td><FaceName driver={d} color={teamColor(game, d.teamId ?? '')}>{d.name}{extra}</FaceName></td><td className="n">{d.age}</td><td className="n">{overall(d)}</td><td className="n">{trend(d)}</td><Attrs d={d} />
+          <td><DriverName game={game} id={d.id}><FaceName driver={d} color={teamColor(game, d.teamId ?? '')}>{d.name}{extra}</FaceName></DriverName></td><td className="n">{d.age}</td><td className="n">{overall(d)}</td><td className="n">{trend(d)}</td><Attrs d={d} />
           <td className="n">{d.prefYears}</td><td className="n">{money(marketDemand(game, d), 2)}</td>
           <td className="n">{Math.round(est - 10)}–{Math.round(est + 10)}</td><td className="n">{rivalOffers(game, d) || ''}</td>
           <td>{backingRange(game, d)}</td><td className="n">{APPROACHES_PER_WINTER - (game.market.tries[d.id] || 0)}</td>
@@ -142,7 +143,7 @@ export default function DriversTab({ game, act }) {
             {mine.map((d) => (
               <React.Fragment key={d.id}>
                 <tr className={d.contract.expired ? '' : 'me'}>
-                  <td><FaceName driver={d} color={teamColor(game, PLAYER)} size={40} /></td><td>{d.contract.role === 'reserve' ? 'Reserve' : 'Race'}{d.contract.loan ? `, loan from ${game.teams[d.loanFrom]?.name ?? d.loanFrom}` : ''}</td>
+                  <td><DriverName game={game} id={d.id}><FaceName driver={d} color={teamColor(game, PLAYER)} size={40} /></DriverName></td><td>{d.contract.role === 'reserve' ? 'Reserve' : 'Race'}{d.contract.loan ? `, loan from ${game.teams[d.loanFrom]?.name ?? d.loanFrom}` : ''}</td>
                   <td className="n">{d.age}</td><td className="n">{overall(d)}</td><td className="n">{trend(d)}</td>
                   <td className="n">{money(d.contract.salary, 2)}</td><td className="n">{d.contract.backing ? money(d.contract.backing, 2) : '—'}</td>
                   <td>{d.contract.expired ? <b className="bad">Out of contract</b> : `${d.contract.years} season${d.contract.years > 1 ? 's' : ''} left`}</td>

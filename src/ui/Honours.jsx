@@ -1,9 +1,13 @@
 import React from 'react'
 import { ordinal } from './format.js'
 import { START_YEAR } from '../engine/game.js'
+import { records } from '../engine/paddock.js'
+import { DriverName } from './parts.jsx'
+import { Awards } from './Paddock.jsx'
 
 export default function HonoursTab({ game }) {
   const h = game.honours
+  const rec = records(game)
   const first = (key, label) => {
     const f = h.firsts[key]
     return <tr><td>{label}</td><td>{f ? `${f.year}, ${f.track} (${f.driver})` : '—'}</td></tr>
@@ -60,6 +64,24 @@ export default function HonoursTab({ game }) {
               ))}
             </tbody>
           </table>
+          {game.history.slice().reverse().filter((s) => s.awards?.length).map((s) => (
+            <details className="fold" key={s.season}><summary>The {s.year} awards</summary><div><Awards game={game} awards={s.awards} /></div></details>
+          ))}
+        </>
+      )}
+
+      {rec.podiums.length > 0 && (
+        <>
+          <h2>Drivers' records</h2>
+          <p className="muted">Counting from {START_YEAR}, when this save began.</p>
+          <div className="row">
+            {[['titles', 'Championships'], ['wins', 'Wins'], ['podiums', 'Podiums']].filter(([k]) => rec[k].length).map(([k, label]) => (
+              <table key={k}>
+                <thead><tr><th>{label}</th><th className="n" /><th className="n">Starts</th></tr></thead>
+                <tbody>{rec[k].map((p) => <tr key={p.id ?? p.name}><td><DriverName game={game} id={p.id}>{p.name}</DriverName>{p.retired && <span className="muted"> (retired)</span>}</td><td className="n"><b>{p[k]}</b></td><td className="n">{p.starts}</td></tr>)}</tbody>
+              </table>
+            ))}
+          </div>
         </>
       )}
 

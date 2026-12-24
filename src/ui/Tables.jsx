@@ -3,7 +3,7 @@ import { getStandings, paceTable, PLAYER, overall } from '../engine/game.js'
 import { TRACK_BY_ID } from '../engine/data/tracks.js'
 import WeekendReport from './Weekend.jsx'
 import { ordinal, teamColor } from './format.js'
-import { TeamName } from './parts.jsx'
+import { DriverName, TeamName } from './parts.jsx'
 import { TowerFace } from './weekendParts.jsx'
 import { ChampionshipChart } from './Charts.jsx'
 
@@ -34,7 +34,7 @@ export function Standings({ game }) {
           <tbody>
             {st.drivers.map((d, i) => (
               <tr key={d.id} className={d.teamId === PLAYER ? 'me' : ''}>
-                <td className="n">{i + 1}</td><td><span className="facename"><TowerFace game={game} id={d.id} teamId={d.teamId} />{d.name}</span></td><td><TeamName game={game} id={d.teamId} /></td><td className="n"><b>{d.points}</b></td>
+                <td className="n">{i + 1}</td><td><DriverName game={game} id={d.id} className="facename"><TowerFace game={game} id={d.id} teamId={d.teamId} />{d.name}</DriverName></td><td><TeamName game={game} id={d.teamId} /></td><td className="n"><b>{d.points}</b></td>
                 <td className="n">{d.wins || ''}</td><td className="n">{d.podiums || ''}</td><td className="n">{d.best ? ordinal(d.best) : '—'}</td>
               </tr>
             ))}
@@ -61,7 +61,7 @@ export function Results({ game }) {
             return (
               <tr key={i}>
                 <td className="n">{i + 1}</td><td>{TRACK_BY_ID[res.trackId].name}</td><td>{res.weather.race}</td>
-                <td>{game.drivers[res.race[0].id].name}</td><td>{mine}</td>
+                <td><DriverName game={game} id={res.race[0].id} /></td><td>{mine}</td>
                 <td><button onClick={() => setOpen(open === i ? null : i)}>{open === i ? 'Hide' : 'View'}</button></td>
               </tr>
             )
@@ -118,7 +118,7 @@ export function Grid({ game }) {
           <tbody>
             {drivers.map((d) => (
               <tr key={d.id} className={d.teamId === PLAYER ? 'me' : ''}>
-                <td>{d.name}{game.reserve === d.id ? ' (reserve)' : ''}</td><td><TeamName game={game} id={d.teamId} /></td><td className="n">{d.age}</td><td className="n">{overall(d)}</td>
+                <td><DriverName game={game} id={d.id} />{game.reserve === d.id ? ' (reserve)' : ''}</td><td><TeamName game={game} id={d.teamId} /></td><td className="n">{d.age}</td><td className="n">{overall(d)}</td>
                 <td className="n">{d.pace}</td><td className="n">{d.racecraft}</td><td className="n">{d.consistency}</td><td className="n">{d.wet}</td><td className="n">{d.feedback}</td><td className="n">{d.marketability}</td>
                 <td className="n">{d.contract?.expired ? 'expired' : d.contract ? `${d.contract.years} yr` : '—'}</td><td className="n">{d.career?.starts ?? 0}</td><td className="n">{d.career?.wins || ''}</td><td className="n">{d.career?.titles || ''}</td>
               </tr>

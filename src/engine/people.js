@@ -514,7 +514,7 @@ function retireDriver(game, d) {
   if (d.teamId === PLAYER) { leavePlayer(game, d.id); lines.push(`${d.name} has retired from your team`) }
   else if (d.teamId) game.teams[d.teamId].drivers = game.teams[d.teamId].drivers.filter((x) => x !== d.id)
   if (d.career.starts > 0) {
-    game.retired.push({ name: d.name, age: d.age, year: year(game) - 1, starts: d.career.starts, wins: d.career.wins, titles: d.career.titles, points: d.career.points })
+    game.retired.push({ name: d.name, age: d.age, year: year(game) - 1, starts: d.career.starts, wins: d.career.wins, podiums: d.career.podiums, titles: d.career.titles, points: d.career.points })
     if (game.retired.length > 80) game.retired.shift()
     if (d.career.starts > 20) game.news.push(`${d.name} retires at ${d.age}${d.generated ? ` after ${d.career.starts} starts and ${d.career.wins} wins` : ''}`)
   }

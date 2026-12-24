@@ -8,6 +8,7 @@ import TrackOutline from './TrackOutline.jsx'
 import TrackView from './TrackView.jsx'
 import { SPEED_RANGE } from './speedProfile.js'
 import { Head, Incident } from './weekendParts.jsx'
+import { LastTime } from './Paddock.jsx'
 
 const EMPTY = { order: [], gone: [], under: null, leaderD: 0 } // no cars out yet
 
@@ -34,6 +35,7 @@ export function Briefing({ game, act }) {
       </div>
       <div>
       <p><TrackLine track={track} /></p>
+      <LastTime game={game} trackId={track.id} />
       <div className="tiles">
         {f.practice != null && <div className="tile"><div className="kicker">Rain · practice</div><div className="big">{f.practice}%</div></div>}
         <div className="tile"><div className="kicker">Rain · qualifying</div><div className="big">{f.quali}%</div></div>

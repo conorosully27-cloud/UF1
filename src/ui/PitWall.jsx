@@ -6,6 +6,7 @@ import { teamColor, ordinal } from './format.js'
 import TrackOutline from './TrackOutline.jsx'
 import { TeamName } from './parts.jsx'
 import { overtakingText } from './Weekend.jsx'
+import { LastTime } from './Paddock.jsx'
 
 // The next race: the circuit, what it asks of the car and how yours stands there.
 export function NextRace({ game, children }) {
@@ -25,6 +26,7 @@ export function NextRace({ game, children }) {
         <div className="asks" role="img" aria-label={`This ${track.type} track is ${Math.round(track.w.aero * 100)}% Aero, ${Math.round(track.w.chassis * 100)}% Chassis and ${Math.round(track.w.power * 100)}% Power`}>
           {[['aero', 'Aero'], ['chassis', 'Chassis'], ['power', 'Power']].map(([k, label]) => <span key={k} className={`ask-${k}`} style={{ flexGrow: track.w[k] }}><i />{label} {Math.round(track.w[k] * 100)}%</span>)}
         </div>
+        <LastTime game={game} trackId={track.id} />
         {best && (
           <p className="muted">
             {best.rank < here.rank ? <>Your best chance still to come is <b>{best.name}</b>, where the car is {ordinal(best.rank)}.</>

@@ -462,6 +462,18 @@ The home screen has a "Worth a look" list, in pre-season and between races, each
 
 The next race shows where the car ranks on pace at that track, and which race still to come suits it best. Facilities show what their next level changes in numbers, worked out by comparing the team with itself one level up.
 
+### 5.14 What the game remembers
+
+`src/engine/paddock.js` keeps a record of the world and tells it back. It only reads results, so it never changes one.
+
+- **Careers.** At season end every driver who raced gets a line: team, championship position, points, wins, podiums, poles, best finish, and the score against the team-mate in qualifying and in races both finished. A driver's career is the sum of these lines.
+- **Circuits.** Each circuit keeps its last ten races: winner, pole, whether it was wet, and where the player's cars finished. The next-race card and the briefing show the last one.
+- **Driver and team pages** open from a name in any table, story or award. They show ratings against the grid or one of the player's drivers, the season race by race, the team-mate score, contract length and career. Nothing hidden (potential, longevity, the personal factor in contract talks) is shown.
+- **In the paddock.** After each race, up to five stories, the biggest first: the title, runs of wins, first wins, surprise podiums, lopsided team-mates, retirements that keep coming, the player's best result or a move in the table, and, after rounds 9 and 13, the best drivers whose contracts end that year, which helps plan the winter market. There is always at least a line on the winner.
+- **The season review** replaces the plain end-of-season page: the player's position and results, both champions, and the awards: overachiever (finishing ahead of their pace on the day among the cars that reached the flag), qualifier, overtaker, drive, rookie (23 or under, from the second season), closest team-mates, race of the year and most improved team. Awards are kept with the season and shown on the Honours tab, beside the drivers' records since the save began.
+
+A save from before this has no records for its past seasons: they start from its next race. Checks: `tests/v9-check.js`.
+
 ## 6. Progression and difficulty
 
 Target curve for good play on Normal:

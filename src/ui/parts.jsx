@@ -1,6 +1,6 @@
 // Small pieces used on every screen: line icons, a team's name with its colour.
 
-import React from 'react'
+import React, { createContext, useContext } from 'react'
 import { teamColor } from './format.js'
 
 // Drawn on a 24 by 24 grid, as lines in the colour of the text around them.
@@ -19,7 +19,24 @@ export function Icon({ name, size = 18 }) {
   return <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>
 }
 
+// Opens a driver's or a team's page (Profile.jsx) from wherever their name is
+// shown: open({ driver: id }) or open({ team: id }). Null before a game starts.
+export const ProfileContext = createContext(null)
+
+// A name that opens a page, or plain text where there is none to open.
+function Opens({ what, className = '', children }) {
+  const open = useContext(ProfileContext)
+  if (!open || !what) return <span className={className}>{children}</span>
+  return <button type="button" className={`opens ${className}`} onClick={(e) => { e.stopPropagation(); open(what) }}>{children}</button>
+}
+
 // A team's name behind a bar in its colour.
 export function TeamName({ game, id }) {
-  return <span className="teamname"><i style={{ background: teamColor(game, id) }} />{game.teams[id]?.name ?? id}</span>
+  return <Opens what={game.teams[id] && { team: id }} className="teamname"><i style={{ background: teamColor(game, id) }} />{game.teams[id]?.name ?? id}</Opens>
+}
+
+// A driver's name, with whatever is shown beside it. Drivers who have retired
+// have no page.
+export function DriverName({ game, id, className = '', children }) {
+  return <Opens what={game.drivers[id] && { driver: id }} className={className}>{children ?? game.drivers[id]?.name ?? id}</Opens>
 }

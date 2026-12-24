@@ -21,6 +21,10 @@ export const pct = (x) => `${Math.round(x * 100)}%`
 // Three-letter timing-screen code from a driver's surname.
 export const carCode = (name) => name.split(' ').slice(-1)[0].normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase()
 
+// A circuit's three letters. Three of them start with "Mon".
+const CIRCUIT_CODES = { monaco: 'MCO', montreal: 'MTL', monza: 'MZA' }
+export const trackCode = (id) => CIRCUIT_CODES[id] ?? id.slice(0, 3).toUpperCase()
+
 const FALLBACK_COLORS = { mercedes: '#27f4d2', mclaren: '#ff8000', ferrari: '#e8002d', redbull: '#3671c6', racingbulls: '#6692ff', alpine: '#ff87bc', haas: '#b6babd', audi: '#c8a27a', williams: '#1868db', aston: '#229971', cadillac: '#d4af37', player: '#ff5a36' }
 export const teamColor = (game, id) => game.teams[id]?.color ?? FALLBACK_COLORS[id] ?? '#8b93a3'
 

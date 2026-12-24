@@ -21,7 +21,9 @@ import { titleDecider, titleFight } from './engine/highlights.js'
 import { deferredIncident } from './engine/decisions.js'
 import { seatsReady } from './engine/people.js'
 import { ordinal, money, onColor } from './ui/format.js'
-import { Icon } from './ui/parts.jsx'
+import { Icon, ProfileContext } from './ui/parts.jsx'
+import Profile from './ui/Profile.jsx'
+import { Awards, News, PaddockStories, SeasonReview } from './ui/Paddock.jsx'
 import Todo from './ui/Todo.jsx'
 import Badge from './ui/Badge.jsx'
 import { livery } from './ui/livery.js'
@@ -55,16 +57,6 @@ function writeSave(g) {
   try { localStorage.setItem(KEY, JSON.stringify(g)); return true } catch { return false }
 }
 
-function News({ game }) {
-  if (!game.news.length) return null
-  return (
-    <div className="panel">
-      <h3 style={{ marginTop: 0 }}>News</h3>
-      <ul className="plain">{game.news.map((n, i) => <li key={i}>{n}</li>)}</ul>
-    </div>
-  )
-}
-
 function LastSeason({ game }) {
   const r = game.seasonReport
   const w = game.winterReport
@@ -85,6 +77,7 @@ function LastSeason({ game }) {
       )}
       <TargetReport report={r.targets} />
       {r.targets && <p>Owner confidence is now <b>{r.confidence.toFixed(0)}</b>.</p>}
+      {game.history.at(-1)?.awards?.length > 0 && <><h3>The {r.year} awards</h3><Awards game={game} awards={game.history.at(-1).awards} /></>}
       <h3>Winter rule change: {AREAS[w.hard].label} hit hardest</h3>
       <table>
         <thead><tr><th>Rating</th><th className="n">End of season</th><th className="n">After the rule change</th><th className="n">With banked work</th></tr></thead>
@@ -123,9 +116,8 @@ function Home({ game, act, last, setTab }) {
   if (game.phase === 'seasonEnd') {
     return (
       <div>
-        <h2>{year(game)} season complete</h2>
-        <p>You finished <b>{ordinal(playerPosition(game))}</b> in the Constructors' Championship.</p>
-        <button className="primary" onClick={() => act((g) => endSeason(g))}>Go to the {year(game) + 1} pre-season</button>
+        <SeasonReview game={game}><button className="primary" onClick={() => act((g) => endSeason(g))}>Go to the {year(game) + 1} pre-season</button></SeasonReview>
+        <PaddockStories game={game} />
         {last && <Debrief game={game} result={last} />}
         <News game={game} />
         {last && <WeekendReport game={game} result={last} />}
@@ -190,6 +182,7 @@ function Home({ game, act, last, setTab }) {
         <RivalCard game={game} />
         <GapChart game={game} />
       </div>
+      <PaddockStories game={game} />
       </div>
       <div className="dash-side">
         {last && <Debrief game={game} result={last} />}
@@ -304,6 +297,9 @@ export default function App() {
   const racing = !!game && weekendActive(game) && tab === 'home'
   // Moments queue up and play one at a time over whatever screen is showing.
   const [moments, setMoments] = useState([])
+  // Drivers' and teams' pages, opened by their names and from one another.
+  const [trail, setTrail] = useState([])
+  const openProfile = useCallback((what) => setTrail((q) => (q.at(-1)?.driver === what.driver && q.at(-1)?.team === what.team ? q : [...q, what])), [])
   const show = useCallback((m) => setMoments((q) => (q.some((x) => x.key === m.key) ? q : [...q, m])), [])
   const momentDone = useCallback(() => setMoments((q) => q.slice(1)), [])
   const momentApi = useMemo(() => ({ show, active: moments[0] ?? null }), [show, moments])
@@ -382,6 +378,7 @@ export default function App() {
 
   return (
     <MomentContext.Provider value={momentApi}>
+    <ProfileContext.Provider value={openProfile}>
     <MomentLayer queue={moments} onDone={momentDone} />
     <div className="shell">
       <aside className="side">
@@ -433,8 +430,10 @@ export default function App() {
       {tab === 'save' && <SaveTab game={game} setGame={setGame} save={save} />}
       {tab === 'settings' && <SettingsTab game={game} act={act} theme={theme} setTheme={setTheme} />}
       </div>
-      </main>
+        </main>
     </div>
+    <Profile game={game} trail={trail} setTrail={setTrail} />
+    </ProfileContext.Provider>
     </MomentContext.Provider>
   )
 }

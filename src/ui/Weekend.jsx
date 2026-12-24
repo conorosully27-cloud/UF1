@@ -1,5 +1,5 @@
 import React from 'react'
-import { TeamName } from './parts.jsx'
+import { DriverName, TeamName } from './parts.jsx'
 import RaceReport from './RaceReport.jsx'
 import { TRACK_BY_ID } from '../engine/data/tracks.js'
 import { PLAYER } from '../engine/game.js'
@@ -44,7 +44,6 @@ function PlayerBreakdown({ game, result }) {
 
 export default function WeekendReport({ game, result }) {
   const track = TRACK_BY_ID[result.trackId]
-  const nameOf = (id) => game.drivers[id]?.name ?? id
   // Routine stops by other teams are left out; yours, slow stops and everything else stay.
   const mine = (e) => e.ids.some((id) => result.race.find((r) => r.id === id)?.teamId === PLAYER)
   const events = result.events.filter((e) => e.type !== 'pit' || mine(e) || e.text.startsWith('Slow'))
@@ -69,7 +68,7 @@ export default function WeekendReport({ game, result }) {
             <tbody>
               {result.race.map((r) => (
                 <tr key={r.id} className={r.teamId === PLAYER ? 'me' : ''} style={r.teamId === PLAYER ? { '--dc': driverColor(game, r.id) } : undefined}>
-                  <td className="n">{r.pos}</td><td>{nameOf(r.id)}</td><td><TeamName game={game} id={r.teamId} /></td><td className="n">{r.grid}</td>
+                  <td className="n">{r.pos}</td><td><DriverName game={game} id={r.id} /></td><td><TeamName game={game} id={r.teamId} /></td><td className="n">{r.grid}</td>
                   <td>{raceGap(r)}{r.penalty > 0 ? ` (incl. ${r.penalty} s penalty)` : ''}</td><td className="n">{r.points || ''}</td>
                 </tr>
               ))}
@@ -83,7 +82,7 @@ export default function WeekendReport({ game, result }) {
             <tbody>
               {result.quali.map((q) => (
                 <tr key={q.id} className={q.teamId === PLAYER ? 'me' : ''} style={q.teamId === PLAYER ? { '--dc': driverColor(game, q.id) } : undefined}>
-                  <td className="n">{q.pos}</td><td>{nameOf(q.id)}{q.error ? ' *' : ''}</td><td><TeamName game={game} id={q.teamId} /></td><td>{q.session && q.session < 3 ? `Q${q.session}` : ''}</td>
+                  <td className="n">{q.pos}</td><td><DriverName game={game} id={q.id} />{q.error ? ' *' : ''}</td><td><TeamName game={game} id={q.teamId} /></td><td>{q.session && q.session < 3 ? `Q${q.session}` : ''}</td>
                   <td className="n">{lapTime(q.time)}</td><td className="n">{q.session && q.session < 3 ? '' : gap(q.gap)}</td><td className="n">{q.grid}</td>
                 </tr>
               ))}
