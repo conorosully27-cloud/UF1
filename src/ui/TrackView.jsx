@@ -1,10 +1,12 @@
 // The track on screen: the flat map or the 3D view (Track3D.jsx), with the
 // buttons that choose between them, and a caption for the car being followed.
 
-import React, { Suspense, lazy, useCallback, useState } from 'react'
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { PLAYER } from '../engine/game.js'
 import { sceneCars, speedHere } from './circuit.js'
 import { teamColor } from './format.js'
+import { sound } from './sound.js'
+import SoundButton from './SoundButton.jsx'
 import { hasWebGL } from './webgl.js'
 import { TowerFace } from './weekendParts.jsx'
 
@@ -15,7 +17,9 @@ const keep = (key, v) => { try { localStorage.setItem(key, v) } catch { /* no st
 
 // `views` lists the 3D views on offer as [key, label]; `start` is the first
 // choice; what is picked is remembered under `store`. `children` is the flat map.
-export default function TrackView({ game, trackId, snap, wet = false, speed = 1, views, start, store, caption, children, tall }) {
+// `live` says the cars are moving, so they can be heard. `clip` is the part of a
+// race being replayed (replay.js): the TV view follows its car.
+export default function TrackView({ game, trackId, snap, wet = false, speed = 1, views, start, store, caption, children, tall, live = false, clip = null }) {
   const able = hasWebGL()
   const [pick, setPick] = useState(() => {
     const was = read(store)
@@ -24,17 +28,26 @@ export default function TrackView({ game, trackId, snap, wet = false, speed = 1,
   })
   const [focus, setFocus] = useState(null)
   const [tooSlow, setTooSlow] = useState(false)
-  const view = !able || tooSlow ? 'map' : pick === 'map' || views.some(([k]) => k === pick) ? pick : start
+  const view = clip && able && !tooSlow ? 'tv' : !able || tooSlow ? 'map' : pick === 'map' || views.some(([k]) => k === pick) ? pick : start
   const scene = view === 'map' ? null : sceneCars(game, trackId, snap)
   const seen = focus && scene ? scene.cars.find((c) => c.id === focus) : null
   const slow = useCallback(() => setTooSlow(true), [])
   const teams = Object.values(game.teams)
+  // What the cars on screen sound like, moment by moment.
+  const kmh = !seen || seen.out ? null : seen.pit ? 80 : seen.slow || snap.under ? 130 : speedHere(trackId, seen.f)
+  const running = snap.order.length
+  const line = snap.leaderD - Math.floor(snap.leaderD) // the crowd is loudest as the leader comes by the stands
+  useEffect(() => {
+    if (!live) { sound.hush(); return }
+    sound.show({ kmh, near: view.startsWith('car') ? 1 : view === 'tv' ? 0.6 : 0, play: speed, wet, cars: running, crowd: running > 4 ? Math.max(0, 1 - Math.min(line, 1 - line) * 14) * 0.7 : 0 })
+  })
+  useEffect(() => () => sound.hush(), [])
   return (
     <div className={`tv${view === 'map' ? ' is-map' : ''}${tall ? ' is-tall' : ''}`}>
       {view === 'map' ? children : (
         <div className="tv-stage">
           <Suspense fallback={<div className="tv-wait">Setting up the cameras…</div>}>
-            <Track3D trackId={trackId} scene={scene} wet={wet} speed={speed} view={view} teams={teams.map((t) => teamColor(game, t.id))} stand={teamColor(game, PLAYER)} onFocus={setFocus} onSlow={slow} />
+            <Track3D trackId={trackId} scene={scene} wet={wet} speed={speed} view={view} clip={clip} teams={teams.map((t) => teamColor(game, t.id))} stand={teamColor(game, PLAYER)} onFocus={setFocus} onSlow={slow} />
           </Suspense>
           {seen && !seen.out && (
             <div className="tv-caption" style={{ '--dc': seen.mark ?? seen.color }}>
@@ -46,7 +59,8 @@ export default function TrackView({ game, trackId, snap, wet = false, speed = 1,
           )}
         </div>
       )}
-      {able && !tooSlow && (
+      <SoundButton />
+      {able && !tooSlow && !clip && (
         <div className="seg tv-pick" role="group" aria-label="Camera">
           {[['map', 'Map'], ...views].map(([k, label]) => <button key={k} className={view === k ? 'on' : ''} aria-pressed={view === k} onClick={() => { setPick(k); keep(store, k) }}>{label}</button>)}
         </div>

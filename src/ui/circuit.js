@@ -55,7 +55,7 @@ export function frameSnapshot(st, frame, p) {
       pace = (T1[i] - T0[i]) / span
       d = L0 + (tau - T0[i]) / pace
     }
-    rows.push({ c, d, pace, out: out.has(i) && p >= 0.5, retiring: out.has(i), pit: inPit, laneF, tyre: stopping && (inPit ? laneF < laneExit * 0.5 : d < L0) ? frame.tyre0?.[i] ?? c.tyre : c.tyre })
+    rows.push({ c, d, pace, out: out.has(i) && p >= 0.5, retiring: out.has(i), pit: inPit, laneF, tyre: stopping && (inPit ? laneF < laneExit * 0.5 : d < L0) ? frame.tyre0?.[i] ?? c.tyre : frame.tyre1?.[i] ?? c.tyre })
   }
   const running = rows.filter((r) => !r.out).sort((a, b) => b.d - a.d)
   const lead = running[0]

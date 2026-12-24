@@ -173,6 +173,7 @@ ul.plain { margin: 6px 0; padding-left: 18px; } ul.plain li { margin: 3px 0; }
 .next-map { height: 170px; margin-bottom: 14px; }
 .next-round { color: var(--ink-2); margin: 0; font-weight: 600; }
 .next-name { font-size: clamp(34px, 6vw, 60px); font-weight: 850; font-stretch: 125%; letter-spacing: -.02em; line-height: 1; margin: 4px 0 18px; overflow-wrap: anywhere; }
+.next-name.long { font-size: clamp(28px, 3vw, 44px); overflow-wrap: normal; }
 .facts { display: flex; flex-wrap: wrap; gap: 10px 30px; margin: 0 0 16px; }
 .facts dt { color: var(--muted); font-size: 12.5px; } .facts dd { margin: 0; font-size: 18px; font-weight: 700; font-stretch: 108%; } .facts small { color: var(--muted); font-size: 13px; font-weight: 500; }
 .asks { display: flex; gap: 4px; margin: 0 0 12px; max-width: 460px; }
@@ -620,3 +621,28 @@ td.wrap .muted { font-size: 12.5px; }
 .practice-track { scroll-margin: 70px 0 90px; }
 .brief .tiles .big { font-size: 21px; }
 @media (max-width: 719px) { .ride-clock { left: 8px; top: 50px; } .ride-clock b { font-size: 19px; } .ride:has(.is-map) .ride-clock { top: 6px; } }
+
+/* V7: sound, replays, the race report (VISUALS.md) */
+.tv .sound { position: absolute; right: 8px; bottom: 8px; z-index: 2; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; color: #dfe4ec; background: rgba(10, 12, 16, .72); border-color: transparent; border-radius: 10px; }
+.tv.is-map .sound { bottom: 0; color: var(--muted); background: transparent; }
+.clip { position: relative; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; margin-top: 8px; padding: 9px 14px; border-left: 5px solid var(--accent); background: var(--panel-2); border-radius: 4px; animation: m-fade .35s ease both; }
+.clip span { font-size: 12.5px; color: var(--muted); } .clip b { font-size: 17px; font-weight: 750; font-stretch: 108%; } .clip em { font-style: normal; color: var(--muted); }
+.rewatch { display: flex; align-items: center; gap: 12px; padding: 10px 8px 4px; font-size: 13px; color: var(--muted); } .rewatch input { flex: 1; min-width: 80px; accent-color: var(--mark); } .rewatch b { min-width: 24px; text-align: right; color: var(--text); }
+.report { display: grid; gap: 14px 32px; align-items: center; margin: 18px 0; }
+.report-words h3 { margin: 0 0 8px; font-size: 26px; font-weight: 800; font-stretch: 112%; line-height: 1.12; color: var(--text); text-transform: none; letter-spacing: 0; } .report-words p { margin: 5px 0; max-width: 64ch; }
+.podium { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: end; text-align: center; }
+.step { display: grid; justify-items: center; gap: 1px; min-width: 0; } .step b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-weight: 750; }
+.step .block { display: grid; place-items: center; width: 100%; margin-top: 6px; font-size: 30px; font-weight: 800; font-stretch: 112%; background: var(--panel-2); border-top: 5px solid var(--dc); border-radius: 6px 6px 0 0; }
+.step-1 .block { height: 92px; } .step-2 .block { height: 66px; } .step-3 .block { height: 50px; }
+.step.me .block { background: color-mix(in srgb, var(--dc) 24%, var(--panel-2)); }
+@media (min-width: 900px) { .report { grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); } }
+.lapchart { --faint-line: color-mix(in srgb, var(--muted) 42%, var(--panel)); cursor: crosshair; touch-action: pan-y; } .panel:has(.lapchart) .legend { --faint-line: color-mix(in srgb, var(--muted) 42%, var(--panel)); }
+.lapchart polyline { fill: none; stroke-linejoin: round; } .lapchart .rest polyline { stroke: var(--faint-line); stroke-width: 1.4; }
+.lapchart .own polyline { stroke: var(--dc); stroke-width: 3; } .lapchart .on polyline { stroke: var(--text); stroke-width: 2.4; }
+.lapchart .under { fill: var(--sc); opacity: .14; } .lapchart .strong { fill: var(--text); font-weight: 750; } .lapchart .x { font-size: 13px; }
+.legend span.band::before { height: 12px; background: var(--sc); opacity: .3; } .legend span.none::before { display: none; }
+.banner.flag span { padding: 1px 14px; background: #101216; color: #fff; }
+.tv-caption .tyre i { color: #fff; }
+.headline { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; margin: 6px 0 10px; padding: 0; text-align: left; background: none; border: 0; } .headline b { font-size: 18px; font-weight: 780; font-stretch: 108%; line-height: 1.2; } .headline span { flex: none; font-size: 12.5px; color: var(--muted); }
+.headline:hover b { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 719px) { .tv:not(.is-map) .sound { bottom: 54px; } }

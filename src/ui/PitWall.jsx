@@ -16,7 +16,7 @@ export function NextRace({ game, children }) {
       <div className="next-map"><TrackOutline id={track.id} lap title={`${track.name} circuit`} /></div>
       <div className="next-body">
         <p className="next-round">Round {game.round + 1} of {game.calendar.length}{track.country !== track.name && <> · {track.country}</>}</p>
-        <h2 className="next-name">{track.name}</h2>
+        <h2 className={`next-name${track.name.length > 12 ? ' long' : ''}`}>{track.name}</h2>
         <dl className="facts">
           <div><dt>Your car here</dt><dd>{ordinal(here.rank)} <small>of {teams}</small></dd></div>
           <div><dt>Overtaking</dt><dd>{overtakingText(track)}</dd></div>

@@ -25,6 +25,8 @@ import { Icon } from './ui/parts.jsx'
 import Todo from './ui/Todo.jsx'
 import Badge from './ui/Badge.jsx'
 import { livery } from './ui/livery.js'
+import { sound } from './ui/sound.js'
+import { useSound } from './ui/SoundButton.jsx'
 import { Seg } from './ui/weekendParts.jsx'
 
 const KEY = 'uf1-save'
@@ -202,6 +204,7 @@ function Home({ game, act, last, setTab }) {
 }
 
 function SettingsTab({ game, act, theme, setTheme }) {
+  const heard = useSound()
   return (
     <div>
       <h2>Settings</h2>
@@ -214,6 +217,11 @@ function SettingsTab({ game, act, theme, setTheme }) {
           <div className="setrow"><span>Qualifying</span><Seg value={game.settings.quali !== 'strategist'} options={[[true, 'I run it'], [false, 'The strategist does']]} onPick={(v) => act((g) => { g.settings.quali = v ? 'live' : 'strategist' })} /></div>
           <p className="muted">Either can also be skipped for a single weekend. The race is always yours to run, though the strategist can take the calls.</p>
         </>}
+      </div>
+      <div className="panel">
+        <div className="kicker">Sound</div>
+        <div className="setrow"><span>Sound</span><Seg value={heard.on} options={[[true, 'On'], [false, 'Off']]} onPick={(on) => { sound.set({ on }); if (on) sound.cue('good', 0.1) }} /></div>
+        <label className="setrow"><span>Volume</span><input type="range" min="0.05" max="1" step="0.05" value={heard.volume} disabled={!heard.on} onChange={(e) => sound.set({ volume: +e.target.value })} onPointerUp={() => sound.cue('radio')} /></label>
       </div>
       <div className="panel">
         <div className="kicker">Look</div>

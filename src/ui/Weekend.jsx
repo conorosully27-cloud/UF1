@@ -1,5 +1,6 @@
 import React from 'react'
 import { TeamName } from './parts.jsx'
+import RaceReport from './RaceReport.jsx'
 import { TRACK_BY_ID } from '../engine/data/tracks.js'
 import { PLAYER } from '../engine/game.js'
 import { lapTime, gap, raceGap, ordinal, driverColor } from './format.js'
@@ -54,10 +55,12 @@ export default function WeekendReport({ game, result }) {
       <div className="chips">
         <span className="chip">Qualifying <b>{{ drying: 'drying', rain: 'rain arrived' }[result.weather.qualiType] ?? result.weather.quali}</b></span>
         <span className="chip">Race <b>{result.weather.race}</b></span>
-        <span className="chip">Safety cars <b>{result.stats.safetyCars}</b></span>
+        <span className="chip">Safety cars <b>{result.stats.safetyCars - (result.stats.vsc ?? 0)}</b></span>
+        {result.stats.vsc > 0 && <span className="chip">Virtual safety cars <b>{result.stats.vsc}</b></span>}
         {result.stats.redFlags > 0 && <span className="chip">Red flag <b>{result.stats.redFlags}</b></span>}
         <span className="chip">Retirements <b>{result.stats.retirements}</b></span>
       </div>
+      <RaceReport game={game} result={result} />
       <div className="row">
         <div className="scroll">
           <h3>Race</h3>

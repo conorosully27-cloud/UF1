@@ -614,6 +614,7 @@ export function stepRace(state, orders = {}) {
     for (const k of ['pace', 'stance', 'engine', 'lap1']) if (o[k] && ORDERS[k][o[k]]) c.orders[k] = o[k]
   }
   if (!state.started) start(state)
+  const clock = state.cars.map((c) => c.t)
   fireAll(state, 'race', lap + 1, (t) => t.lap === lap)
   // A safety car or VSC stays out for a few laps.
   state.neutralNow = state.neutral
@@ -743,9 +744,30 @@ export function stepRace(state, orders = {}) {
     state.neutralStart = lap + 1
   }
   state.order = order.map((c) => state.cars.indexOf(c))
+  record(state, clock, lap)
   state.lap++
   if (state.lap >= laps) state.done = true
   return state
+}
+
+// Keeps the story of the race for the report after it: the order at the end
+// of each lap, what the race ran under, and the fastest lap. Only a lap at full
+// speed from line to line counts as the fastest, and not the middle one, where the
+// race's strategy luck is settled in one go. Reads the race, changes nothing in it.
+// Lap times here carry race trim and the fuel still on board, which every car has
+// alike, so the simulation itself leaves them out.
+const RACE_TRIM = 1 // seconds a lap slower than in qualifying, on fumes
+const FULL_TANK = 3.2 // seconds a lap a full tank costs
+function record(state, clock, lap) {
+  const trace = (state.trace ??= [])
+  if (trace.length !== lap) return // a race saved before races were recorded
+  trace.push({ o: state.order.map((i) => i.toString(36)).join(''), u: state.neutralNow ?? state.neutral ?? null })
+  if (lap === 0 || lap === Math.floor(state.laps / 2) || state.neutralNow || state.neutral) return
+  for (const i of state.order) {
+    const c = state.cars[i]
+    const time = state.track.baseLap + RACE_TRIM + FULL_TANK * (1 - (lap + 0.5) / state.laps) + c.t - clock[i]
+    if (!c.pitNow && (!state.best || time < state.best.time)) state.best = { id: c.id, lap: lap + 1, time: Math.round(time * 1000) / 1000 }
+  }
 }
 
 function resolve(state, list, wet, lap) {

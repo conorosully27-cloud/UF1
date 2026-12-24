@@ -1,12 +1,14 @@
 // Sunday: the race.
 
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { TYRES, ORDERS, tyreLife, wearRate } from '../engine/weekend.js'
 import { setOrders, answerCall, followStrategist, nextLap, playToMoment, setAutoCalls, finishWeekend, boxCar } from '../engine/live.js'
-import { TrackMap, usePlayback } from './RaceMap.jsx'
+import { TrackMap, usePlayback, LAP_SECONDS } from './RaceMap.jsx'
 import TrackView from './TrackView.jsx'
 import { frameSnapshot, gridSnapshot, stateSnapshot } from './circuit.js'
-import { useSlide } from './laps.js'
+import { useSlide, useReplay } from './laps.js'
+import { raceClips } from './replay.js'
+import { sound } from './sound.js'
 import { carCode, teamColor } from './format.js'
 import { useMoments } from './Moments.jsx'
 import { lightsMoment, scMoment, redFlagMoment, outMoment, flagMoment, resultMoments, podiumRunMoment, rainMoment, clashMoment, doubleOutMoment } from './raceMoments.js'
@@ -168,6 +170,17 @@ function Feed({ game, st, w, upto }) {
   )
 }
 
+function PlaySpeed({ pb }) {
+  const i = SPEEDS.indexOf(pb.speed)
+  return (
+    <div className="speeds" role="group" aria-label="Playback speed">
+      <button onClick={() => pb.setSpeed(SPEEDS[i - 1])} disabled={i === 0} aria-label="Slower">−</button>
+      <b aria-live="polite">{speedText(pb.speed)}</b>
+      <button onClick={() => pb.setSpeed(SPEEDS[i + 1])} disabled={i === SPEEDS.length - 1} aria-label="Faster">+</button>
+    </div>
+  )
+}
+
 export function RaceScreen({ game, act }) {
   const w = game.weekend
   const st = w.state
@@ -179,12 +192,17 @@ export function RaceScreen({ game, act }) {
   const pb = usePlayback(game, act, step, holding)
   const open = w.calls.filter((c) => !(c.id in w.answered))
   const flag = w.phase === 'flag' && pb.caughtUp
+  // After the flag: the highlights, or the race again from any lap.
+  const clips = useMemo(() => (flag ? raceClips(st, w.frames) : []), [flag]) // eslint-disable-line react-hooks/exhaustive-deps
+  const rp = useReplay(w.frames, clips, LAP_SECONDS)
+  rp.setSpeed(pb.speed)
   // The picture on screen: a lap being played back, or the race as it stands.
-  const snap = pb.frame ? frameSnapshot(st, pb.frame, pb.p) : st.started ? stateSnapshot(st) : gridSnapshot(st)
-  const playingBack = !!pb.frame
+  const frame = rp.on ? rp.frame : pb.frame
+  const snap = frame ? frameSnapshot(st, frame, rp.on ? rp.p : pb.p) : st.started ? stateSnapshot(st) : gridSnapshot(st)
+  const playingBack = !!frame
   const lap = playingBack ? snap.lap : w.phase === 'flag' ? st.laps : st.lap
-  const cnd = st.cond[Math.min(playingBack ? pb.frame.lap : st.lap, st.laps - 1)]
-  const neutral = playingBack ? pb.frame.under : st.neutral
+  const cnd = st.cond[Math.min(playingBack ? frame.lap : st.lap, st.laps - 1)]
+  const neutral = playingBack ? frame.under : st.neutral
   const rowsById = snap ? Object.fromEntries(snap.order.map((r, i) => [r.c.id, { ...r, pos: i + 1 }])) : {}
   const waiting = pb.caughtUp && open.length > 0
   const skip = () => { act((g) => playToMoment(g)); pb.jump() }
@@ -194,9 +212,9 @@ export function RaceScreen({ game, act }) {
   // changes while the screen is open count, so leaving and coming back does
   // not replay them; podium places once a car a race.
   const mine = myCars(st)
-  const outNow = mine.filter((c) => (playingBack ? (c.status !== 'running' && c.dnfLap < pb.frame.lap && !pb.frame.out.includes(c.idx)) || snap.gone.some((r) => r.c === c) : c.status !== 'running')).map((c) => c.id)
+  const outNow = mine.filter((c) => (playingBack ? (c.status !== 'running' && c.dnfLap < frame.lap && !frame.out.includes(c.idx)) || snap.gone.some((r) => r.c === c) : c.status !== 'running')).map((c) => c.id)
   const order = (snap?.order ?? []).map((r) => r.c)
-  const revealed = playingBack ? st.events.slice(0, pb.frame.events1).filter((e, i) => i < pb.frame.events0 || e.lap <= snap.lap).length : st.events.length
+  const revealed = playingBack ? st.events.slice(0, frame.events1).filter((e, i) => i < frame.events0 || e.lap <= snap.lap).length : st.events.length
   const facts = {
     sc: neutral === 'sc', red: neutral === 'red', out: outNow, flag, cond: cnd, events: revealed, started: st.started,
     top3: st.started ? order.slice(0, 3).filter((c) => c.e.isPlayer).map((c) => c.id) : [],
@@ -204,6 +222,7 @@ export function RaceScreen({ game, act }) {
   const seen = useRef(null)
   const once = useRef(new Set())
   useEffect(() => {
+    if (rp.on) return // seen once already
     const prev = seen.current
     seen.current = facts
     if (!prev) return
@@ -221,6 +240,15 @@ export function RaceScreen({ game, act }) {
     }
     if (facts.flag && !prev.flag) moments.show(flagMoment(game, st))
   })
+  // The radio crackles when one of your drivers speaks, and the wheel guns go when one stops.
+  const words = playingBack ? w.radio.filter((r) => r.lap <= snap.lap).length : w.radio.length
+  const inPits = mine.some((c) => rowsById[c.id]?.pit)
+  const heard = useRef({ words, inPits })
+  useEffect(() => {
+    if (pb.speed <= 4 && !rp.on && words > heard.current.words) sound.cue('radio')
+    if (inPits && !heard.current.inPits) sound.cue('pit', 0.15)
+    heard.current = { words, inPits }
+  }, [words, inPits, pb.speed, rp.on])
   const play = () => {
     if (!pb.playing && !st.started && !holding) {
       moments.show(lightsMoment(game.round))
@@ -235,9 +263,9 @@ export function RaceScreen({ game, act }) {
   }
   return (
     <div>
-      <Head title={st.track.name} chip={COND[cnd]} right={flag ? 'FINISH' : lap ? `LAP ${lap}/${st.laps}` : 'START'} game={game}>
-        {!flag && neutral && <div className={`banner ${neutral === 'red' ? 'red' : ''}`}>{neutral === 'red' ? '■ Red flag' : `⚠ ${neutral === 'sc' ? 'Safety car' : 'Virtual safety car'}`}</div>}
-        {flag && <div className="banner flag">Chequered flag</div>}
+      <Head title={st.track.name} chip={COND[cnd]} right={rp.on ? `REPLAY · LAP ${snap.lap}` : flag ? 'FINISH' : lap ? `LAP ${lap}/${st.laps}` : 'START'} game={game}>
+        {(!flag || rp.on) && neutral && <div className={`banner ${neutral === 'red' ? 'red' : ''}`}>{neutral === 'red' ? '■ Red flag' : `⚠ ${neutral === 'sc' ? 'Safety car' : 'Virtual safety car'}`}</div>}
+        {flag && !rp.on && <div className="banner flag"><span>Chequered flag</span></div>}
       </Head>
       <div className="race-grid">
         <section className="panel flush tower-panel"><div className="tower-head"><Seg options={[['gaps', 'Timing'], ['tyres', 'Tyres']]} value={board} onPick={setBoard} /></div>
@@ -245,11 +273,18 @@ export function RaceScreen({ game, act }) {
         </section>
         <div className="race-side">
           <section className="panel mappanel">
-            <TrackView game={game} trackId={st.track.id} snap={snap} wet={cnd !== 'dry'} speed={pb.speed} store="uf1-view-race" start="tv"
+            <TrackView game={game} trackId={st.track.id} snap={snap} wet={cnd !== 'dry'} speed={rp.clip ? 0.4 : pb.speed} clip={rp.clip} live={rp.on ? rp.playing : pb.playing && !holding && !waiting && !flag} store="uf1-view-race" start="tv"
               views={[['circuit', 'Circuit'], ['tv', 'TV'], ...mine.map((c) => [`car${c.e.slot}`, carCode(c.e.name)])]}
               caption={(x) => { const r = rowsById[x.id]; return r && <><span>P{r.pos}</span><Tyre comp={r.tyre} />{x.pit && <span>In the pits</span>}{!x.pit && r.pos > 1 && r.gap > 0 && <span className="muted">+{r.gap.toFixed(1)}</span>}</> }}>
               <TrackMap game={game} st={st} snap={snap} />
             </TrackView>
+            {rp.clip && <div className="clip" key={rp.i}><span>Replay · lap {Math.min(st.laps, rp.clip.lap + 1)}</span><b>{rp.clip.title}</b><em>{rp.clip.sub}</em></div>}
+            {flag && w.frames?.length >= st.laps && (
+              <label className="rewatch"><span>Watch again from lap</span>
+                <input type="range" min="1" max={st.laps} value={rp.on ? Math.min(st.laps, frame.lap + 1) : st.laps} aria-label="Watch the race again from this lap" onChange={(e) => rp.seek(+e.target.value - 1)} />
+                <b>{rp.on ? Math.min(st.laps, frame.lap + 1) : '–'}</b>
+              </label>
+            )}
           </section>
           {pb.caughtUp && w.calls.map((call) => <CallCard key={call.id} game={game} act={act} call={call} answered={w.answered[call.id]} />)}
           {waiting && open.length > 1 && <button onClick={() => act((g) => followStrategist(g))}>Do what the strategist says on all of these</button>}
@@ -257,19 +292,20 @@ export function RaceScreen({ game, act }) {
             <div className="cars">{myCars(st).map((c) => <CarCard key={c.id} game={game} act={act} st={st} c={c} w={w} row={playingBack ? rowsById[c.id] : null} />)}</div>
             <Help title="What the orders do">Push is quicker but wears the tyres and the driver; Save is slower and makes the tyres last. Attack and Defend raise the risk of contact; Hold keeps out of trouble. High engine mode adds power and failure risk. Box calls a stop at the next chance.</Help>
           </section>
-          <section className="panel flush"><h3>Race feed</h3><Feed game={game} st={st} w={w} upto={playingBack ? { lap: snap.lap, before: pb.frame.events0, events: pb.frame.events1 } : null} /></section>
+          <section className="panel flush"><h3>Race feed</h3><Feed game={game} st={st} w={w} upto={playingBack ? { lap: snap.lap, before: frame.events0, events: frame.events1 } : null} /></section>
         </div>
       </div>
       <div className="controls">
-        {flag ? (
+        {flag && rp.on ? <>
+          <button className="primary playbtn" onClick={() => rp.setPlaying(!rp.playing)}>{rp.playing ? '❚❚ Pause' : '▶ Play'}</button>
+          {rp.clip ? <button onClick={rp.next}>⏭ Next ({rp.i + 1}/{clips.length})</button> : <PlaySpeed pb={pb} />}
+          <button className="ghost" onClick={rp.stop}>End replay</button>
+        </> : flag ? <>
           <button className="primary" onClick={finish}>To the debrief</button>
-        ) : <>
+          {clips.length > 0 && <button onClick={rp.start}>▶ Highlights</button>}
+        </> : <>
           <button className={`primary playbtn`} disabled={waiting} onClick={play}>{pb.playing ? '❚❚ Pause' : '▶ Play'}</button>
-          <div className="speeds" role="group" aria-label="Playback speed">
-            <button onClick={() => pb.setSpeed(SPEEDS[SPEEDS.indexOf(pb.speed) - 1])} disabled={pb.speed === SPEEDS[0]} aria-label="Slower">−</button>
-            <b aria-live="polite">{speedText(pb.speed)}</b>
-            <button onClick={() => pb.setSpeed(SPEEDS[SPEEDS.indexOf(pb.speed) + 1])} disabled={pb.speed === SPEEDS.at(-1)} aria-label="Faster">+</button>
-          </div>
+          <PlaySpeed pb={pb} />
           <button disabled={waiting || w.phase !== 'race'} onClick={skip} title="Jump to the next call, safety car, change in the weather or trouble for your cars">⏭ Key moment</button>
           <button className={w.autoCalls ? 'on' : 'ghost'} aria-pressed={!!w.autoCalls} onClick={() => act((g) => setAutoCalls(g, !w.autoCalls))} title="The strategist makes the pit-wall calls while the race plays on">{w.autoCalls ? '✓ Strategist on the calls' : 'Strategist'}</button>
         </>}

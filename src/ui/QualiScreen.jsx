@@ -146,7 +146,7 @@ export function QualiScreen({ game, act }) {
         <div className="race-side">
           {watching && (
             <section className="panel mappanel">
-              <TrackView game={game} trackId={st.track.id} snap={onTrack} wet={slot !== 'dry'} store="uf1-view-quali" start="circuit" views={[['circuit', 'Circuit']]}>
+              <TrackView game={game} trackId={st.track.id} snap={onTrack} wet={slot !== 'dry'} live={watching} speed={2} store="uf1-view-quali" start="circuit" views={[['circuit', 'Circuit']]}>
                 <TrackMap game={game} st={st} snap={onTrack} />
               </TrackView>
             </section>

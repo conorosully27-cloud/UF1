@@ -545,7 +545,9 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
   group.add(sun, sun.target)
 
   // Whether something stands between two points, for the cameras.
-  const solids = [...taken.filter((t) => t.h), ...woods.map((t) => ({ x: t.x, z: t.z, r: 1.5 * t.sx, h: 4.4 * t.sx }))]
+  // Buildings count a little bigger than they are, to keep their roofs out of the picture.
+  const solids = [...taken.filter((t) => t.h).map((t) => ({ ...t, r: t.r + 2.5, h: t.h + 2 })), ...woods.map((t) => ({ x: t.x, z: t.z, r: 1.5 * t.sx, h: 4.4 * t.sx }))]
+  for (let i = a0; i <= a1; i++) if (pits(i)) { const q = place(i / n, pit * (lat0 + 3)); solids.push({ x: q.x, z: q.z, r: 3.6, h: 5.6 + q.y }) }
   const blocked = (a, b) => {
     const dx = b.x - a.x
     const dz = b.z - a.z

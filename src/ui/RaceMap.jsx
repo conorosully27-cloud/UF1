@@ -11,7 +11,7 @@ import { speedPieces, speedColor, SPEED_RANGE } from './speedProfile.js'
 // the gaps opening and closing, the order changing and the field bunching up
 // behind a safety car, on the real outline of the circuit.
 
-const LAP_SECONDS = 5 // seconds of playback per lap at 1x
+export const LAP_SECONDS = 5 // seconds of playback per lap at 1x
 
 // The track coloured by speed: a faint tint always, in full when asked for.
 // Drawn once per circuit and mode, not on every frame of the playback.

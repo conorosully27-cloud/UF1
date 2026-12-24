@@ -588,7 +588,7 @@ export function nextLap(game) {
   // race time at both ends of it, who stopped, who retired, and any
   // safety car running during it.
   Object.assign(frame, {
-    t1: st.cars.map((c) => round3(c.t)), stops1: st.cars.map((c) => c.stops), out: st.cars.filter((c) => running0[c.idx] && c.status !== 'running').map((c) => c.idx),
+    t1: st.cars.map((c) => round3(c.t)), stops1: st.cars.map((c) => c.stops), tyre1: st.cars.map((c) => c.tyre), out: st.cars.filter((c) => running0[c.idx] && c.status !== 'running').map((c) => c.idx),
     under: st.neutralNow, events1: st.events.length,
   })
   ;(w.frames ??= []).push(frame)

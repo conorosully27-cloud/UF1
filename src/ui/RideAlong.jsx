@@ -42,7 +42,7 @@ export function RideAlong({ game, st, ses }) {
         const wet = slots[row.laps.find((l) => l.time === row.time)?.run ?? 1] !== 'dry'
         return (
           <div className="ride">
-            <TrackView key={slot} game={game} trackId={st.track.id} snap={snap} wet={wet} speed={0.4} store={`uf1-view-ride${slot}`} start={`car${slot}`} views={[['circuit', 'Circuit'], [`car${slot}`, 'On board']]}>
+            <TrackView key={slot} game={game} trackId={st.track.id} snap={snap} wet={wet} speed={0.4} live={t !== null && !done} store={`uf1-view-ride${slot}`} start={`car${slot}`} views={[['circuit', 'Circuit'], [`car${slot}`, 'On board']]}>
               <TrackMap game={game} st={st} snap={snap} />
             </TrackView>
             <div className="ride-clock">

@@ -9,6 +9,7 @@ import { onColor } from './format.js'
 // draws them; nothing here feeds back into the race. The views:
 //   circuit  the whole track from above; drag to turn it
 //   tv       a director follows the race: your cars, close fights, the leader
+//            (or, for a replay, the car the clip is about)
 //   car0/1   behind one of your cars
 //   grid     along the grid before the start
 
@@ -17,10 +18,10 @@ const SHOT_MS = 9000 // how long the director holds a shot
 const half = (deg) => Math.tan((deg * Math.PI) / 360)
 const ease = (dt, tau) => 1 - Math.exp(-dt / tau)
 
-export default function Track3D({ trackId, scene: data, wet, speed = 1, view, teams, stand, onFocus, onSlow }) {
+export default function Track3D({ trackId, scene: data, wet, speed = 1, view, clip, teams, stand, onFocus, onSlow }) {
   const box = useRef(null)
   const live = useRef(null)
-  live.current = { data, view, speed, onFocus, onSlow }
+  live.current = { data, view, clip, speed, onFocus, onSlow }
   const garage = teams.join()
 
   useEffect(() => {
@@ -229,18 +230,32 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, te
         let car = now === 'car0' || now === 'car1' ? cars.find((c) => c.slot === +now[3]) : null
         const tv = !car || car.out
         const field0 = running()
-        const start = tv && field0[0] && field0[0].f < 0.07 && field0[0].f > -0.02 && field0.length > 4
+        const start = tv && !live.current.clip?.focus && field0[0] && field0[0].f < 0.07 && field0[0].f > -0.02 && field0.length > 4
         if (tv) {
           // One of your cars in the pits is worth a cut; otherwise shots change on the clock.
           const pit = field0.find((c) => c.mark && c.pit)
           const held = field0.find((c) => c.id === shot.id)
-          if (pit && shot.id !== pit.id) shot = { at: ms, id: pit.id, turn: ms / 9000, n: shot.n }
+          const { clip: part } = live.current
+          if (part) {
+            if (shot.clip !== part) {
+              const n = shot.n + 1
+              shot = { at: ms, id: part.focus, turn: shot.turn + 1.9, n, clip: part, side: null }
+              // Every other clip is filmed from beside the track, half way through
+              // it, with the camera turning to follow, where there is a clear view.
+              if (n % 2 && part.focus && !still) for (const s of [line.pit, -line.pit]) {
+                const mid = (part.from + part.to) / 2
+                const at = line.place(mid, s * 7.5)
+                if (!shot.side && line.distance(at.x, at.z) > 6 && [-0.06, -0.02, 0.03].every((x) => !circuit.blocked({ x: at.x, y: 4.2, z: at.z }, { ...line.place(mid + x), y: 1 }))) shot.side = { x: at.x, y: 4.2 + at.y, z: at.z }
+              }
+            }
+          } else if (pit && shot.id !== pit.id) shot = { at: ms, id: pit.id, turn: ms / 9000, n: shot.n }
           else if (!held || ms - shot.at > SHOT_MS) { const next = choose(shot.n + 1); shot = { at: ms, id: next?.id, turn: shot.turn + 1.9, n: shot.n + 1 } }
-          car = field0.find((c) => c.id === shot.id) ?? field0[0]
+          car = (part ? cars : field0).find((c) => c.id === shot.id) ?? field0[0]
         }
         if (!car) return 1
         id = car.id
-        const key = `${now}|${id}|${start}`
+        const side = tv && !start && live.current.clip && shot.side
+        const key = `${now}|${id}|${start}|${live.current.clip ? shot.n : ''}`
         const cut = shown !== key
         shown = key
         const pace = Math.max(0, Math.log2(sp) + 1) // 0 at half speed or slower
@@ -250,6 +265,12 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, te
           line.place(startAt, line.pit * -4.4, p)
           from.set(p.x, 8, p.z)
           camera.fov = 30
+        } else if (side) {
+          // From beside the track, zooming to keep the car the same size.
+          const q = poses[slot(id)]
+          look.set(q.x, q.y + 0.6, q.z)
+          from.set(side.x, side.y, side.z)
+          camera.fov = Math.max(9, Math.min(52, (2 * Math.atan(9 / from.distanceTo(look)) * 180) / Math.PI))
         } else if (tv) {
           // From a helicopter that keeps up with the car and drifts round it.
           const span = car.pit ? 0.004 : 0.008 + 0.004 * pace
@@ -273,7 +294,7 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, te
           camera.fov = 50
         }
         // Climb while a building or a tree hides the car, and come back down after.
-        if (tv && !start) {
+        if (tv && !start && !side) {
           if (cut) lift = 0
           const rise = (y) => ({ x: from.x, y: from.y + y, z: from.z })
           if (cut) while (lift < 60 && circuit.blocked(rise(lift), look)) lift += 6
@@ -281,7 +302,7 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, te
           from.y += lift
         }
         if (cut || !reach) reach = { from: from.clone(), look: look.clone() }
-        else if (tv && !start) { const k = ease(dt, 0.12); reach.from.lerp(from, k); reach.look.lerp(look, k); from.copy(reach.from); look.copy(reach.look) }
+        else if (tv && !start && !side) { const k = ease(dt, 0.12); reach.from.lerp(from, k); reach.look.lerp(look, k); from.copy(reach.from); look.copy(reach.look) }
       }
       Object.assign(scene.fog, haze)
       camera.position.copy(from)

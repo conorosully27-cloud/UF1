@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo } from 'react'
 import Face from './Face.jsx'
+import { sound } from './sound.js'
 
 // Moments: the big things that happen on a race weekend, shown over the
 // screen. Big ones fill the screen and wait for a tap; banners sweep across
@@ -9,6 +10,8 @@ export const MomentContext = createContext({ show: () => {}, active: null })
 export const useMoments = () => useContext(MomentContext)
 
 const BANNER_MS = { lights: 4300, default: 2700 }
+// What each kind of moment sounds like (the names are cues in sound.js).
+const SOUNDS = { lights: 'lights', sc: 'sc', redflag: 'sc', out: 'bad', clash: 'bad', red: 'bad', crisis: 'bad', flag: 'cheer', win: 'win', onetwo: 'win', podium: 'win', champions: 'win', pole: 'win', firstpoints: 'win', points: 'good', top3: 'good', q2first: 'good', q3first: 'good', q3: 'good', frontrow: 'good', star: 'good', signed: 'good', sponsor: 'good', rival: 'good' }
 const PLACE = { 1: 'gold', 2: 'silver', 3: 'bronze' }
 
 function Lights() {
@@ -82,6 +85,7 @@ function Big({ m, onDone }) {
 
 export function MomentLayer({ queue, onDone }) {
   const m = queue[0]
+  useEffect(() => { if (m) sound.cue(SOUNDS[m.kind]) }, [m])
   useEffect(() => {
     if (!m || m.size === 'big') return undefined
     const t = setTimeout(onDone, BANNER_MS[m.kind] ?? BANNER_MS.default)

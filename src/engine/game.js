@@ -223,6 +223,10 @@ export function createWeekendRace(game, opts = {}) {
 export function completeRace(game, state) {
   const result = raceResult(state)
   result.round = game.round
+  // The lap-by-lap story, kept for the last race only: it is too long to keep for all of them.
+  game.raceLog = state.trace?.length === state.laps
+    ? { season: game.season, round: game.round, ids: state.cars.map((c) => c.id), grid: state.cars.slice().sort((a, b) => a.grid - b.grid).map((c) => c.idx.toString(36)).join(''), laps: state.trace, best: state.best ?? null }
+    : null
   game.results.push(result)
   // What came of this round's card, now that it has happened.
   for (const e of result.events) {

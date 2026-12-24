@@ -31,7 +31,7 @@ function PracticeTrack({ game, track, ids, runs, wet }) {
   const snap = lapSnapshot(now === null ? [] : laps, now ?? 0)
   return (
     <section className="panel mappanel practice-track" ref={panel}>
-      <TrackView game={game} trackId={track.id} snap={snap} wet={now === null ? wet : laps.some((l) => l.wet)} speed={0.5} store="uf1-view-practice" start="circuit" views={[['circuit', 'Circuit'], ...ids.map((id, slot) => [`car${slot}`, carCode(game.drivers[id].name)])]}>
+      <TrackView game={game} trackId={track.id} snap={snap} wet={now === null ? wet : laps.some((l) => l.wet)} speed={0.5} live={now !== null} store="uf1-view-practice" start="circuit" views={[['circuit', 'Circuit'], ...ids.map((id, slot) => [`car${slot}`, carCode(game.drivers[id].name)])]}>
         <TrackMap game={game} st={{ track }} snap={snap} />
       </TrackView>
     </section>

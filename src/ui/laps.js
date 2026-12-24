@@ -42,3 +42,47 @@ export function useSlide(order) {
   }, [order])
   return list
 }
+
+const CLIP_SECONDS_A_LAP = 13 // highlights play at under half speed
+
+// Watching a finished race again: its highlights, clip by clip, or the race
+// from any lap on. `frames` are the laps kept for playback.
+export function useReplay(frames, clips, lapSeconds) {
+  const [at, setAt] = useState(null) // { i: clip, or null for the race itself; lap; p }
+  const [playing, setPlaying] = useState(false)
+  const speedRef = useRef(1)
+  useEffect(() => {
+    if (!playing) return undefined
+    let raf
+    let last = performance.now()
+    const tick = (now) => {
+      const dt = Math.min(0.1, (now - last) / 1000)
+      last = now
+      setAt((a) => {
+        if (!a) return a
+        if (a.i !== null) {
+          const p = a.p + dt / CLIP_SECONDS_A_LAP
+          if (p < clips[a.i].to) return { ...a, p }
+          return a.i + 1 < clips.length ? { i: a.i + 1, lap: clips[a.i + 1].lap, p: clips[a.i + 1].from } : null
+        }
+        const p = a.p + (dt * speedRef.current) / lapSeconds
+        if (p < 1) return { ...a, p }
+        return a.lap + 1 < frames.length ? { i: null, lap: a.lap + 1, p: 0 } : null
+      })
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, clips, frames, lapSeconds])
+  const clip = at && at.i !== null ? clips[at.i] : null
+  const show = (i) => setAt({ i, lap: clips[i].lap, p: clips[i].from })
+  return {
+    on: !!at, playing: !!at && playing, setPlaying, clip, i: at?.i ?? null, p: at?.p ?? 0,
+    frame: at ? frames.find((f) => f.lap === at.lap) : null,
+    setSpeed: (x) => { speedRef.current = x },
+    start: () => { show(0); setPlaying(true) },
+    next: () => { if (at.i + 1 < clips.length) show(at.i + 1); else setAt(null) },
+    seek: (lap) => { setAt({ i: null, lap, p: 0 }); setPlaying(true) },
+    stop: () => setAt(null),
+  }
+}

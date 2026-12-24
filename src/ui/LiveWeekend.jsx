@@ -14,6 +14,7 @@ import { Practice } from './PracticeScreen.jsx'
 import { QualiScreen } from './QualiScreen.jsx'
 import { RaceScreen } from './RaceScreen.jsx'
 import { DriverTag } from './weekendParts.jsx'
+import { raceStory } from './story.js'
 
 export default function LiveWeekend({ game, act }) {
   const w = game.weekend
@@ -46,6 +47,7 @@ export function Debrief({ game, result }) {
   return (
     <div className="panel debrief">
       <div className="kicker">Debrief · round {result.round + 1}</div>
+      <button className="headline" onClick={() => document.querySelector('.report')?.scrollIntoView({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })}><b>{raceStory(game, result).headline}</b><span>Race report ↓</span></button>
       <div className="tiles">
         {mine.map((r) => {
           const rating = result.ratings?.[r.id]
