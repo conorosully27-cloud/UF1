@@ -7,12 +7,14 @@ import WeekendReport from './ui/Weekend.jsx'
 import { Standings, Results, Grid } from './ui/Tables.jsx'
 import CarTab from './ui/CarTab.jsx'
 import HqTab from './ui/HqTab.jsx'
-import { CommercialTab, FinanceTab, TeamTab, OverdraftNotice } from './ui/MoneyTabs.jsx'
+import { FinanceTab, OverdraftNotice } from './ui/MoneyTabs.jsx'
+import CommercialTab from './ui/SponsorsTab.jsx'
+import TeamTab from './ui/PowerTab.jsx'
 import { DecisionPanel, DecisionLog, TargetPicker, TargetReport, TargetsTab } from './ui/M3Ui.jsx'
 import DriversTab, { Approaches, MarketStatus } from './ui/Drivers.jsx'
 import HonoursTab from './ui/Honours.jsx'
 import LiveWeekend, { Debrief } from './ui/LiveWeekend.jsx'
-import { CalendarStrip, NextRace, RivalCard, GapChart } from './ui/PitWall.jsx'
+import { CalendarStrip, NextRace, RivalCard, GapChart, Promises } from './ui/PitWall.jsx'
 import { beginWeekend, weekendActive } from './engine/live.js'
 import { PLAYER_COLORS } from './engine/data/teams.js'
 import { MomentContext, MomentLayer, useMoments } from './ui/Moments.jsx'
@@ -187,6 +189,7 @@ function Home({ game, act, last, setTab }) {
       <div className="dash-side">
         {last && <Debrief game={game} result={last} />}
         <Todo game={game} setTab={setTab} />
+        <Promises game={game} setTab={setTab} />
         <News game={game} />
       </div>
       </div>

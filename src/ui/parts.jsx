@@ -40,3 +40,34 @@ export function TeamName({ game, id }) {
 export function DriverName({ game, id, className = '', children }) {
   return <Opens what={game.drivers[id] && { driver: id }} className={className}>{children ?? game.drivers[id]?.name ?? id}</Opens>
 }
+
+// How far along something is, with an optional mark to compare it with.
+// Both are given from 0 to 1.
+export function Meter({ value, mark, tone = '', label }) {
+  const at = (x) => `${Math.max(0, Math.min(1, x)) * 100}%`
+  return <span className={`meter ${tone}`} role="img" aria-label={label}><i style={{ width: at(value) }} />{mark != null && <b style={{ left: at(mark) }} />}</span>
+}
+
+// A level out of five.
+export function Pips({ level, next = false }) {
+  return <span className="pips" role="img" aria-label={`Level ${level} of 5`}>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= level ? 'on' : next && n === level + 1 ? 'soon' : ''} />)}</span>
+}
+
+const PROMISE = { done: ['✓ Done', 'ok'], on: ['On course', 'ok'], behind: ['Behind', 'late'], gone: ['Out of reach', 'no'] }
+
+export function PromiseChip({ state }) {
+  const [text, tone] = PROMISE[state]
+  return <span className={`chip ${tone}`}>{text}</span>
+}
+
+// How a promise is going (outlook.js): a sponsor's target or one of the season's own.
+export function PromiseLine({ p }) {
+  const tone = PROMISE[p.state][1]
+  return (
+    <div className="promise">
+      <Meter value={p.share} tone={tone} label={`${Math.round(p.share * 100)}% of the way`} />
+      <PromiseChip state={p.state} />
+      <span className="muted small">Now {p.now}{p.heading && p.state !== 'done' ? `, heading for ${p.heading}` : ''}</span>
+    </div>
+  )
+}

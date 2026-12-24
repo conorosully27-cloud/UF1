@@ -28,7 +28,8 @@
     "test:v6": "node tests/v6-check.js",
     "test:v7": "node tests/v7-check.js",
     "test:v8": "node tests/v8-check.js",
-    "test:v9": "node tests/v9-check.js"
+    "test:v9": "node tests/v9-check.js",
+    "test:v10": "node tests/v10-check.js"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

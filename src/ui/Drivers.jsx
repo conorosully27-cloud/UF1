@@ -5,10 +5,10 @@ import {
   rivalOffers, releaseFee, MARKET_STAGES, APPROACHES_PER_WINTER, SIGNS_AT, STAGE_DISCOUNT, RELEASE_SHARE,
 } from '../engine/people.js'
 import { backingBase } from '../engine/contracts.js'
-import { money, pct, teamColor } from './format.js'
+import { money, pct, plural, teamColor } from './format.js'
 import Face, { FaceName } from './Face.jsx'
 import { interestMood } from './faces.js'
-import { DriverName } from './parts.jsx'
+import { DriverName, Meter } from './parts.jsx'
 
 const trend = (d) => {
   const x = overall(d) - d.lastOverall
@@ -105,6 +105,33 @@ export function MarketStatus({ game, act }) {
   )
 }
 
+const SKILLS = [['pace', 'Pace'], ['racecraft', 'Racecraft'], ['consistency', 'Consistency'], ['wet', 'Wet'], ['feedback', 'Feedback'], ['marketability', 'Marketability']]
+
+// One of your drivers: who they are, how they rate, and what they are signed to.
+function Mine({ game, d, act, pre, open, setOpen }) {
+  const c = d.contract
+  const cost = releaseCost(d)
+  const change = overall(d) - d.lastOverall
+  return (
+    <div className={`card driver${open ? ' is-open' : ''}`}>
+      <div className="role-top">
+        <DriverName game={game} id={d.id}><Face driver={d} color={teamColor(game, PLAYER)} size={96} mood={c.expired ? -0.3 : 0.2} /></DriverName>
+        <div><span className="muted small">{c.role === 'reserve' ? 'Reserve' : 'Race driver'}{c.loan ? `, on loan from ${game.teams[d.loanFrom]?.name ?? d.loanFrom}` : ''}</span><h3><DriverName game={game} id={d.id} /></h3><p className="muted small">Age {d.age} · {d.career.starts} starts · {d.career.points} points</p></div>
+        <strong title="Overall rating">{overall(d)}{change !== 0 && <small className={change > 0 ? 'good' : 'bad'}>{change > 0 ? '+' : '−'}{Math.abs(change)}</small>}</strong>
+      </div>
+      <dl className="skills">{SKILLS.map(([k, label]) => <div key={k}><dt>{label}</dt><dd><Meter value={(d[k] - 50) / 50} label={`${label} ${d[k]}`} /><b>{d[k]}</b></dd></div>)}</dl>
+      <p>{c.expired ? <b className="bad">Out of contract</b> : <b>{plural(c.years, 'season')} left</b>} <span className="muted">· {money(c.salary, 2)} a year{c.backing ? ` · brings ${money(c.backing, 2)}` : ''}{c.numberOne ? ' · number one' : ''}{c.releaseClause ? ` · release clause ${money(releaseFee(c))}` : ''}</span></p>
+      {pre && (
+        <div className="actions">
+          {c.expired && !canApproach(game, d) && <button className="primary" onClick={() => setOpen(!open)}>Re-sign…</button>}
+          <button onClick={() => { if (window.confirm(cost > 0 ? `Release ${d.name}? It costs ${money(cost, 2)}.` : `Let ${d.name} go?`)) act((g) => releaseDriver(g, d.id)) }}>{c.expired ? 'Let go' : `Release (${money(cost, 2)})`}</button>
+        </div>
+      )}
+      {open && <OfferForm game={game} d={d} act={act} onDone={() => setOpen(false)} />}
+    </div>
+  )
+}
+
 export default function DriversTab({ game, act }) {
   const [open, setOpen] = useState(null)
   const [filter, setFilter] = useState('signable')
@@ -136,31 +163,9 @@ export default function DriversTab({ game, act }) {
   return (
     <div>
       <h2>Your drivers</h2>
-      <div className="scroll">
-        <table>
-          <thead><tr><th>Driver</th><th>Role</th><th className="n">Age</th><th className="n">Overall</th><th className="n">Last year</th><th className="n">Salary</th><th className="n">Backing</th><th>Contract</th><th>Terms</th><th className="n">Starts</th><th className="n">Points</th><th /></tr></thead>
-          <tbody>
-            {mine.map((d) => (
-              <React.Fragment key={d.id}>
-                <tr className={d.contract.expired ? '' : 'me'}>
-                  <td><DriverName game={game} id={d.id}><FaceName driver={d} color={teamColor(game, PLAYER)} size={40} /></DriverName></td><td>{d.contract.role === 'reserve' ? 'Reserve' : 'Race'}{d.contract.loan ? `, loan from ${game.teams[d.loanFrom]?.name ?? d.loanFrom}` : ''}</td>
-                  <td className="n">{d.age}</td><td className="n">{overall(d)}</td><td className="n">{trend(d)}</td>
-                  <td className="n">{money(d.contract.salary, 2)}</td><td className="n">{d.contract.backing ? money(d.contract.backing, 2) : '—'}</td>
-                  <td>{d.contract.expired ? <b className="bad">Out of contract</b> : `${d.contract.years} season${d.contract.years > 1 ? 's' : ''} left`}</td>
-                  <td>{[d.contract.numberOne && 'Number one', d.contract.releaseClause && `Release clause ${money(releaseFee(d.contract))}`].filter(Boolean).join(', ') || '—'}</td>
-                  <td className="n">{d.career.starts}</td><td className="n">{d.career.points}</td>
-                  <td>{pre && (
-                    <>
-                      {d.contract.expired && !canApproach(game, d) && <button onClick={() => setOpen(open === d.id ? null : d.id)}>Re-sign…</button>}{' '}
-                      <button onClick={() => { const c = releaseCost(d); if (window.confirm(c > 0 ? `Release ${d.name}? It costs ${money(c, 2)}.` : `Let ${d.name} go?`)) act((g) => releaseDriver(g, d.id)) }}>{d.contract.expired ? 'Let go' : `Release (${money(releaseCost(d), 2)})`}</button>
-                    </>
-                  )}</td>
-                </tr>
-                {open === d.id && <tr><td colSpan={12}><OfferForm game={game} d={d} act={act} onDone={() => setOpen(null)} /></td></tr>}
-              </React.Fragment>
-            ))}
-          </tbody>
-        </table>
+      <div className="cards mine">
+        {mine.map((d) => <Mine key={d.id} game={game} d={d} act={act} pre={pre} open={open === d.id} setOpen={(on) => setOpen(on ? d.id : null)} />)}
+        {Array.from({ length: Math.max(0, 2 - team.drivers.length) }, (_, i) => <div key={i} className="card is-empty"><b>Empty race seat</b><span className="muted small">Make an offer to a driver below</span></div>)}
       </div>
       {!pre && <p className="muted">Drivers can be signed and released in pre-season, before the season's targets are set.</p>}
       <p className="muted">Ratings change at mid-season and at season end: young drivers grow towards a hidden potential, veterans fade, and results against the team-mate add or take away a point. Releasing a driver costs {pct(RELEASE_SHARE)} of the salary left on the contract.</p>

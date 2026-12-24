@@ -7,10 +7,12 @@ import { FACILITIES, FACILITY_COST, ROLES, TUNNEL_RENT, headcountCap, engineerCo
 import { cashAhead, headCost, inOverdraft, merchandise, roundsLeft } from './economy.js'
 import { AREAS, chassisCap, plannedSpendPerRound, projectCost, rollWidth } from './development.js'
 import { TIERS, freeSlots, slotTiers } from './sponsors.js'
+import { factoryLoad } from './outlook.js'
 
 const CUSHION = 1.5 // £m: with less than this, one race with a crash or two can put the team in the red
 const SPARE = 3 // £m to keep back before suggesting that money be spent
 const BETTER = 8 // rating points that make a new key-staff member worth suggesting
+const BACKLOG = 4 // rounds of work waiting for the factory that make the queue worth mentioning
 const LIST = 4 // tips fill the list up to this length; warnings always show
 
 // Things to look at, warnings first: { id, level: 'warn' | 'tip', text, tab, action }.
@@ -50,6 +52,9 @@ export function todo(game) {
       add('tip', `capped-${pool}`, 'car', 'Car', `${AREAS.chassis.label} has reached the limit of the bought-in parts, so the repeating upgrade has stopped. Pick another area.`)
     }
   }
+
+  const load = factoryLoad(game)
+  if (load.rounds > BACKLOG) add('tip', 'backlog', 'car', 'Car', `Finished designs wait about ${Math.round(load.rounds)} rounds for the factory. More people in Manufacturing would clear them, or bank more design work for next year.`)
 
   if (game.phase === 'preseason' && game.partsPackage && o.facilities.designOffice.level >= 3 && o.facilities.factory.level >= 3) {
     add('tip', 'inhouse', 'team', 'Power unit', 'The Design Office and Factory are big enough to make your own parts, which lifts the limit on Chassis.')

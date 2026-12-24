@@ -1,17 +1,10 @@
 import React, { useState } from 'react'
 import { describeDecision, resolveDecision } from '../engine/decisions.js'
-import { LEVELS, CATEGORIES, targetProgress } from '../engine/targets.js'
+import { LEVELS, CATEGORIES } from '../engine/targets.js'
+import { targetOutlook } from '../engine/outlook.js'
 import { ROLES } from '../engine/org.js'
-import { ROUNDS } from '../engine/core.js'
 import { PROJECTION_RUNS } from '../engine/game.js'
-import { plural } from './format.js'
-
-const fmt = (t, value) => {
-  if (t.id === 'cash' || t.id === 'sponsor') return `£${value.toFixed(1)}m`
-  if (t.id === 'rating') return `${value >= 0 ? '+' : ''}${value.toFixed(1)}`
-  if (t.id === 'pos' || t.id === 'best') return value >= 24 && t.id === 'best' ? '—' : `${value}`
-  return `${value}`
-}
+import { Meter, PromiseLine } from './parts.jsx'
 
 // The round's decision, or (with `dec`, `heading` and `onChoose`) an incident during a live weekend.
 export function DecisionPanel({ game, act, dec = game.decision, heading = "This round's decision", onChoose, className = '' }) {
@@ -81,24 +74,25 @@ export function TargetPicker({ game, onStart, onBack }) {
       <p>Pick one objective in each category and how ambitious to be. A reward is paid only at the level you choose; reaching a lower mark pays nothing. Every missed target costs 5 owner confidence (currently {game.confidence.toFixed(0)}); meeting all three adds 3 reputation.</p>
       <p className="muted">The marks come from {PROJECTION_RUNS} quick simulations of your season under average management. Results targets are set so that average team reaches Safe about four times in five, Standard about half the time and Stretch about one time in five. Cash, sponsor, development and facility targets are set against what an average manager would do, so they depend mostly on your choices.</p>
       {cats.map((c) => (
-        <div className="panel" key={c}>
-          <h3 style={{ marginTop: 0 }}>{CATEGORIES[c].label}</h3>
-          <div className="scroll"><table>
-            <thead><tr><th>Objective</th>{Object.entries(LEVELS).map(([id, l]) => <th key={id}>{l.label} ({l.mult}×)</th>)}</tr></thead>
-            <tbody>
-              {offer.filter((o) => o.category === c).map((o) => (
-                <tr key={key(o)}>
-                  <td>{o.name}</td>
-                  {Object.keys(LEVELS).map((lvl) => {
+        <section key={c}>
+          <h3>{CATEGORIES[c].label}</h3>
+          <div className="cards goals">
+            {offer.filter((o) => o.category === c).map((o) => (
+              <div key={key(o)} className={`card${picks[c]?.key === key(o) ? ' is-mine' : ''}`}>
+                <h4>{o.name}</h4>
+                <div className="levels">
+                  {Object.entries(LEVELS).map(([lvl, l]) => {
                     const on = picks[c]?.key === key(o) && picks[c]?.level === lvl
-                    return <td key={lvl}><button className={on ? 'primary' : ''} onClick={() => setPicks((prev) => ({ ...prev, [c]: { key: key(o), level: lvl } }))}>{o.levels[lvl]}</button></td>
+                    return <button key={lvl} className={on ? 'on' : ''} aria-pressed={on} onClick={() => setPicks((prev) => ({ ...prev, [c]: { key: key(o), level: lvl } }))}><small>{l.label}</small><b>{o.levels[lvl]}</b></button>
                   })}
-                </tr>
-              ))}
-            </tbody>
-          </table></div>
-          <p className="muted">Reward if met: {Object.values(LEVELS).map((l) => `${l.label}: ${CATEGORIES[c].reward(l.mult)}, +${l.confidence} owner confidence`).join(' · ')}</p>
-        </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="muted">{picks[c]
+            ? <>If met: {CATEGORIES[c].reward(LEVELS[picks[c].level].mult)}, and +{LEVELS[picks[c].level].confidence} owner confidence.</>
+            : Object.values(LEVELS).map((l) => `${l.label}: ${CATEGORIES[c].reward(l.mult)}, +${l.confidence} confidence`).join(' · ')}</p>
+        </section>
       ))}
       <button onClick={onBack}>Back to pre-season</button>{' '}
       <button className="primary" disabled={!ready} onClick={start}>Start the season</button>
@@ -125,26 +119,31 @@ export function TargetReport({ report }) {
 }
 
 export function TargetsTab({ game }) {
-  const progress = targetProgress(game)
+  const chosen = game.targets?.chosen ?? []
+  const low = game.confidence < 30
   return (
     <div>
       <h2>Season targets</h2>
-      <p>Owner confidence <b>{game.confidence.toFixed(0)}</b> of 100. If it reaches zero an investor steps in, as with running out of cash.</p>
-      {progress.length === 0 ? <p className="muted">Targets are set in pre-season, just before the first race.</p> : (
-        <div className="scroll"><table>
-          <thead><tr><th>Category</th><th>Target</th><th>Level</th><th>Mark</th><th>So far</th><th>Status</th></tr></thead>
-          <tbody>
-            {progress.map((t, i) => (
-              <tr key={i}>
-                <td>{CATEGORIES[t.category].label}</td><td>{t.name}</td><td>{LEVELS[t.level].label}</td><td>{t.levels[t.level]}</td><td>{fmt(t, t.value)}</td>
-                <td className={t.met ? 'good' : ''}>{t.met ? 'On the mark' : `Not yet (${plural(ROUNDS - game.round, 'round')} left)`}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table></div>
+      <div className="panel owner">
+        <div><span className="kicker">Owner confidence</span><strong className={low ? 'bad' : ''}>{game.confidence.toFixed(0)}</strong></div>
+        <Meter value={game.confidence / 100} tone={low ? 'no' : ''} label={`${game.confidence.toFixed(0)} of 100`} />
+        <p className="muted small">If it reaches zero an investor steps in, as with running out of cash. Weekend objectives and results move it a little; a missed target costs 5.</p>
+      </div>
+      {chosen.length === 0 ? <p className="muted">Targets are set in pre-season, just before the first race.</p> : (
+        <div className="cards goals">
+          {chosen.map((t, i) => (
+            <div className="card" key={i}>
+              <span className="muted small">{CATEGORIES[t.category].label} · {LEVELS[t.level].label}</span>
+              <h3>{t.name}</h3>
+              <p className="goal-mark">{t.levels[t.level]}</p>
+              <PromiseLine p={targetOutlook(game, t)} />
+              <p className="muted small">Pays {CATEGORIES[t.category].reward(LEVELS[t.level].mult)}, and +{LEVELS[t.level].confidence} confidence</p>
+            </div>
+          ))}
+        </div>
       )}
       {(game.bonus.capacity > 0 || game.bonus.sponsor > 0) && (
-        <p>Active this season: {game.bonus.capacity > 0 && <>+{(game.bonus.capacity * 100).toFixed(0)}% engineering capacity </>}{game.bonus.sponsor > 0 && <>sponsor offers worth {(game.bonus.sponsor * 100).toFixed(1)}% more</>}</p>
+        <p>Won last year and active now: {[game.bonus.capacity > 0 && `+${(game.bonus.capacity * 100).toFixed(0)}% engineering capacity`, game.bonus.sponsor > 0 && `sponsor offers worth ${(game.bonus.sponsor * 100).toFixed(1)}% more`].filter(Boolean).join(', ')}.</p>
       )}
       {game.targets.history.slice().reverse().map((h) => (
         <div key={h.season}><h3>Season {h.season}</h3><TargetReport report={h} /></div>

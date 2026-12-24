@@ -474,6 +474,16 @@ The next race shows where the car ranks on pace at that track, and which race st
 
 A save from before this has no records for its past seasons: they start from its next race. Checks: `tests/v9-check.js`.
 
+### 5.15 What lies ahead
+
+`src/engine/outlook.js` works out what the player's choices lead to, for the management screens. It only reads the game.
+
+- **Workshop (Car).** Each rating shows its place on the grid and the best there. An upgrade shows its expected gain and range, what that is worth on track (seconds a lap over the races it will be there for; the chance of a breakdown for Reliability; tyre wear for Tyre Care), and the race it will be on the car for, at today's capacity with everything ahead of it in the queue. The pipeline shows design, factory and fitted parts, each with its race. When designs wait more than four rounds for the factory, the pit wall says so.
+- **Staff.** A candidate shows what they would change in their role (design work a round, how much upgrades vary, strategy, setup, sponsor offers), worked out by swapping their rating in.
+- **Promises.** Sponsors' targets and the season's own are done, on course, behind or out of reach. "Done" and "out of reach" are final: they are used only when the result can no longer change. Counts are on course when the rate so far would reach the mark; cash uses the finance forecast, and sponsor fees the deals already signed. A deal in its last season says whether the sponsor would renew if it ended today.
+
+Checks: `tests/v10-check.js`.
+
 ## 6. Progression and difficulty
 
 Target curve for good play on Normal:
