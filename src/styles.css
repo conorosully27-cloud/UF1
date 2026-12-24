@@ -646,3 +646,22 @@ td.wrap .muted { font-size: 12.5px; }
 .headline { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; width: 100%; margin: 6px 0 10px; padding: 0; text-align: left; background: none; border: 0; } .headline b { font-size: 18px; font-weight: 780; font-stretch: 108%; line-height: 1.2; } .headline span { flex: none; font-size: 12.5px; color: var(--muted); }
 .headline:hover b { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 719px) { .tv:not(.is-map) .sound { bottom: 54px; } }
+
+/* V8: the race as a broadcast (VISUALS.md) */
+.tv-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 105% at 50% 46%, transparent 62%, rgba(4, 7, 14, .34)); }
+.tv-caption { z-index: 1; }
+.tv .grow { position: absolute; right: 8px; bottom: 52px; z-index: 2; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; color: #dfe4ec; background: rgba(10, 12, 16, .72); border-color: transparent; border-radius: 10px; }
+.tv.is-big { position: fixed; z-index: 25; inset: 0 0 var(--bar, 0); background: #0c0f14; }
+.tv.is-big .tv-stage { height: 100%; border-radius: 0; }
+.tv.is-big .tv-caption { left: 24px; bottom: 20px; font-size: 16px; }
+.tv.is-big .tv-pick { top: 14px; right: 14px; } .tv.is-big .sound { right: 14px; bottom: 20px; } .tv.is-big .grow { right: 14px; bottom: 64px; }
+.on-air-calls { position: absolute; z-index: 3; top: 62px; right: 14px; bottom: 14px; width: min(420px, calc(100% - 28px)); overflow-y: auto; }
+.clip.on-air { position: absolute; z-index: 1; left: 50%; bottom: 20px; margin: 0; transform: translateX(-50%); color: #fff; background: rgba(10, 12, 16, .84); } .clip.on-air span, .clip.on-air em { color: #c3cad5; }
+.big-screen { overflow: hidden; } .big-screen .controls { left: 0 !important; } .big-screen .side { visibility: hidden; }
+.bt { position: absolute; z-index: 1; left: 24px; top: 18px; width: 186px; color: #fff; font-size: 13.5px; font-variant-numeric: tabular-nums; border-radius: 8px; overflow: hidden; background: rgba(10, 12, 16, .8); }
+.bt-head { padding: 7px 12px; font-weight: 600; background: rgba(255, 255, 255, .1); } .bt-head b { font-weight: 800; } .bt-head.warn { background: #f2b705; color: #15171c; font-weight: 800; }
+.bt-row { display: grid; grid-template-columns: 20px 4px 40px 1fr auto; align-items: center; gap: 7px; height: 26px; padding: 0 9px 0 6px; } .bt-row > b { text-align: right; font-weight: 700; } .bt-row > i { width: 4px; height: 15px; background: var(--tc); border-radius: 1px; } .bt-row > span { font-weight: 750; } .bt-row > em { font-style: normal; text-align: right; color: #c3cad5; font-size: 12.5px; }
+.bt-row.yours { background: color-mix(in srgb, var(--tc) 34%, transparent); } .bt-row.jump { border-top: 1px dashed rgba(255, 255, 255, .35); }
+.bt-row .tyre i { width: 17px; height: 17px; font-size: 9.5px; border-width: 2px; color: #fff; }
+@media (max-width: 719px) { .tv:not(.is-map):not(.is-big) .grow { right: 8px; bottom: 98px; } .tv.is-big .tv-pick { top: 8px; right: 8px; left: 8px; width: auto; } .tv.is-big .tv-caption { left: 8px; bottom: 10px; font-size: 13px; } .tv.is-big .sound { right: 8px; bottom: 60px; } .tv.is-big .grow { right: 8px; bottom: 104px; } .bt { left: 8px; top: 54px; width: 164px; font-size: 12.5px; } .bt-row { height: 23px; } }
+@media (max-width: 719px) { .clip.on-air { left: 8px; right: 8px; bottom: 52px; transform: none; margin-right: 46px; } }

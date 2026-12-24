@@ -29,7 +29,7 @@ const SLOTS_BY_LEVEL = [
 ]
 
 // Invented names. No real companies.
-const NAMES = [
+export const SPONSOR_NAMES = [
   'Northwind Logistics', 'Helix Energy', 'Corvane Systems', 'Albury & Stone', 'Meridian Air', 'Kestrel Tools', 'Lumen Cloud',
   'Varga Watches', 'Tidewater Bank', 'Orbis Freight', 'Halden Brewing', 'Pinnacle Robotics', 'Ardent Insurance', 'Solace Hotels',
   'Quanta Mobile', 'Greyfriar Capital', 'Ember Fuels', 'Novaline Paints', 'Castellan Security', 'Riverton Foods', 'Apex Composites',
@@ -125,10 +125,10 @@ export function refreshSponsorTargets(game) {
 function makeOffer(game, tier, rng, renewalOf = null) {
   const value = headlineValue(game, tier, rng) * (renewalOf ? 1.05 : 1)
   const used = new Set([...game.sponsors.deals.map((d) => d.name), ...game.sponsors.offers.map((o) => o.name)])
-  const free = NAMES.filter((n) => !used.has(n))
+  const free = SPONSOR_NAMES.filter((n) => !used.has(n))
   const demand = !renewalOf && rng.chance(0.25) ? Math.round(68 + { partner: 0, principal: 5, title: 10 }[tier] + rng.range(0, 8)) : 0
   return {
-    id: game.sponsors.nextId++, name: renewalOf || rng.pick(free.length ? free : NAMES), tier, value,
+    id: game.sponsors.nextId++, name: renewalOf || rng.pick(free.length ? free : SPONSOR_NAMES), tier, value,
     seasons: tier === 'title' ? rng.int(2, 3) : rng.int(1, 3),
     targets: { balanced: makeTarget(game, false, rng), incentive: makeTarget(game, true, rng) },
     expires: clock(game) + 4, demand, renewal: !!renewalOf,

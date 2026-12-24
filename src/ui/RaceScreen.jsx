@@ -170,6 +170,23 @@ function Feed({ game, st, w, upto }) {
   )
 }
 
+// The running order down the side of the big screen: the front of the race, and
+// your cars wherever they are.
+function BroadcastTower({ game, snap, laps, neutral }) {
+  const rows = snap.order.map((r, i) => ({ r, pos: i + 1 }))
+  const show = rows.filter(({ r, pos }) => pos <= 10 || r.c.e.isPlayer)
+  return (
+    <div className="bt" aria-hidden="true">
+      <div className={`bt-head${neutral ? ' warn' : ''}`}>{neutral ? { sc: 'Safety car', vsc: 'Virtual SC', red: 'Red flag' }[neutral] : snap.lap ? <>Lap <b>{Math.min(laps, snap.lap)}</b> / {laps}</> : 'On the grid'}</div>
+      {show.map(({ r, pos }, k) => (
+        <div key={r.c.id} className={`bt-row${r.c.e.isPlayer ? ' yours' : ''}${k && pos - show[k - 1].pos > 1 ? ' jump' : ''}`} style={{ '--tc': teamColor(game, r.c.e.teamId) }}>
+          <b>{pos}</b><i /><span>{carCode(r.c.e.name)}</span><em>{r.pit ? 'PIT' : pos === 1 ? '' : r.gap > 0 ? `+${r.gap.toFixed(1)}` : ''}</em><Tyre comp={r.tyre} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function PlaySpeed({ pb }) {
   const i = SPEEDS.indexOf(pb.speed)
   return (
@@ -274,6 +291,11 @@ export function RaceScreen({ game, act }) {
         <div className="race-side">
           <section className="panel mappanel">
             <TrackView game={game} trackId={st.track.id} snap={snap} wet={cnd !== 'dry'} speed={rp.clip ? 0.4 : pb.speed} clip={rp.clip} live={rp.on ? rp.playing : pb.playing && !holding && !waiting && !flag} store="uf1-view-race" start="tv"
+              overlay={<>
+                <BroadcastTower game={game} snap={snap} laps={st.laps} neutral={(!flag || rp.on) && neutral} />
+                {rp.clip && <div className="clip on-air"><span>Replay · lap {Math.min(st.laps, rp.clip.lap + 1)}</span><b>{rp.clip.title}</b><em>{rp.clip.sub}</em></div>}
+                {waiting && <div className="on-air-calls">{open.map((call) => <CallCard key={call.id} game={game} act={act} call={call} answered={w.answered[call.id]} />)}</div>}
+              </>}
               views={[['circuit', 'Circuit'], ['tv', 'TV'], ...mine.map((c) => [`car${c.e.slot}`, carCode(c.e.name)])]}
               caption={(x) => { const r = rowsById[x.id]; return r && <><span>P{r.pos}</span><Tyre comp={r.tyre} />{x.pit && <span>In the pits</span>}{!x.pit && r.pos > 1 && r.gap > 0 && <span className="muted">+{r.gap.toFixed(1)}</span>}</> }}>
               <TrackMap game={game} st={st} snap={snap} />

@@ -2,7 +2,9 @@
 // (RaceMap.jsx) and the 3D view (Track3D.jsx) both draw from. No drawing here,
 // so the checks can run it (tests/v6-check.js).
 
+import { PLAYER } from '../engine/core.js'
 import { TRACK_MAPS } from './data/trackMaps.js'
+import { livery } from './livery.js'
 import { getProfile } from './speedProfile.js'
 import { teamColor, driverColor, onColor, carCode } from './format.js'
 
@@ -211,7 +213,7 @@ export function sceneCars(game, trackId, snap) {
     const color = teamColor(game, e.teamId)
     return {
       id, f: r.pit ? r.laneF : where(r.d), pit: !!r.pit, out, pos: i + 1, slow: !!r.slow, ghost: !!r.ghost,
-      color, accent: onColor(color) === '#fff' ? '#f4f5f7' : '#15171c', mark: e.isPlayer ? driverColor(game, id, e.slot) : null, slot: e.isPlayer ? e.slot : null, code: carCode(e.name),
+      color, accent: e.teamId === PLAYER ? livery(game.teams[PLAYER]).accent : onColor(color) === '#fff' ? '#f4f5f7' : '#15171c', mark: e.isPlayer ? driverColor(game, id, e.slot) : null, slot: e.isPlayer ? e.slot : null, code: carCode(e.name), tyre: r.tyre ?? r.c.tyre,
     }
   }
   return {

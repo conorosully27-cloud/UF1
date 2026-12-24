@@ -13,7 +13,7 @@ import { startSeason } from '../src/engine/game.js'
 import { beginWeekend, incidentDue, resolveIncident, beginPractice, toQualifying, startSession, finishSession, runQualifying, startRace, nextLap, followStrategist } from '../src/engine/live.js'
 import { TRACKS } from '../src/engine/data/tracks.js'
 import { SCENERY } from '../src/ui/data/scenery.js'
-import { trackLine } from '../src/ui/trackScene.js'
+import { trackLine } from '../src/ui/trackLine.js'
 import { frameSnapshot, sceneCars, sessionSnapshot, lapSnapshot, speedHere } from '../src/ui/circuit.js'
 import { testGame, check, summarize } from './helpers.js'
 
