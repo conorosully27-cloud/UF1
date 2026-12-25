@@ -217,7 +217,7 @@ export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, 
     for (const side of [-0.75, 0.75]) {
       o.position.set(q.x - dx / 2 - q.hx * 1.45 - q.hz * side, q.y + 0.185, q.z - dz / 2 - q.hz * 1.45 + q.hx * side)
       o.rotation.set(0, Math.atan2(-dz, dx), 0)
-      o.scale.set(long * 1.04, 1, 1)
+      o.scale.set(long, 1, 1)
       o.updateMatrix()
       skids.setMatrixAt(rubber, o.matrix)
       rubber = (rubber + 1) % SKIDS
