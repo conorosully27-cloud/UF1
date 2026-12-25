@@ -6,6 +6,7 @@ import { TRACK_BY_ID } from '../engine/data/tracks.js'
 import { TrackLine } from './Weekend.jsx'
 import TrackOutline from './TrackOutline.jsx'
 import TrackView from './TrackView.jsx'
+import DriveButton from './DriveButton.jsx'
 import { SPEED_RANGE } from './speedProfile.js'
 import { Head, Incident } from './weekendParts.jsx'
 import { LastTime } from './Paddock.jsx'
@@ -36,6 +37,7 @@ export function Briefing({ game, act }) {
       <div>
       <p><TrackLine track={track} /></p>
       <LastTime game={game} trackId={track.id} />
+      <p><DriveButton trackId={track.id}>Learn it: drive a lap yourself</DriveButton></p>
       <div className="tiles">
         {f.practice != null && <div className="tile"><div className="kicker">Rain · practice</div><div className="big">{f.practice}%</div></div>}
         <div className="tile"><div className="kicker">Rain · qualifying</div><div className="big">{f.quali}%</div></div>

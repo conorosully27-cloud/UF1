@@ -2,8 +2,8 @@ import React, { Suspense, lazy, useState } from 'react'
 import { PLAYER } from '../engine/core.js'
 import { rivalTracker } from '../engine/highlights.js'
 import { partStates, CAR_AREAS, STATE_TEXT, carLook, compareCars } from './carParts.js'
-import { teamColor, secondColor, onColor, pct } from './format.js'
-import { livery } from './livery.js'
+import { teamColor, secondColor, pct } from './format.js'
+import { livery, rivalLook } from './livery.js'
 import { hasWebGL } from './webgl.js'
 import { Seg } from './weekendParts.jsx'
 
@@ -89,11 +89,11 @@ function Detail({ p }) {
 // The car as painted, before the team exists: the founding screen's picture.
 const PLAIN = { tiers: {}, decals: {} }
 const nothing = () => {}
-export function CarPreview({ color, accent }) {
+export function CarPreview({ color, accent, pattern = 0 }) {
   const webgl = hasWebGL()
   const props = { color, accent, states: {}, selected: null, onSelect: nothing }
   const flat = <CarFlat {...props} />
-  return webgl ? <Suspense fallback={flat}><Car3D {...props} ink={onColor(color)} look={PLAIN} rival={null} /></Suspense> : flat
+  return webgl ? <Suspense fallback={flat}><Car3D {...props} look={{ ...PLAIN, style: pattern }} rival={null} /></Suspense> : flat
 }
 
 export default function CarView({ game }) {
@@ -106,7 +106,7 @@ export default function CarView({ game }) {
   const webgl = hasWebGL()
   const rival = rivalId && game.teams[rivalId] ? rivalId : null
   const rc = rival ? teamColor(game, rival) : null
-  const rivalCar = rival ? { color: rc, accent: secondColor(rc), ink: onColor(rc), ...carLook(game, rival) } : null
+  const rivalCar = rival ? { color: rc, accent: rivalLook(rival).accent ?? secondColor(rc), ...carLook(game, rival) } : null
   const cmp = rival ? compareCars(game, rival) : null
   const suggested = rivalTracker(game)?.rival
   const teams = Object.values(game.teams).filter((t) => t.id !== PLAYER).sort((a, b) => (a.id === suggested ? -1 : b.id === suggested ? 1 : a.name.localeCompare(b.name)))
@@ -115,7 +115,7 @@ export default function CarView({ game }) {
   return (
     <div className="panel carview">
       <div className="car-stage">
-        {webgl ? <Suspense fallback={flat}><Car3D {...props} ink={onColor(color)} look={carLook(game, PLAYER)} rival={rivalCar} view={view} /></Suspense> : flat}
+        {webgl ? <Suspense fallback={flat}><Car3D {...props} look={carLook(game, PLAYER)} rival={rivalCar} view={view} /></Suspense> : flat}
         <span className="car-hint muted small">{webgl ? `Drag to turn · tap a part${rival ? ` · ${game.teams[rival].name} behind` : ''}` : 'Tap a part'}</span>
       </div>
       <div className="car-tools">

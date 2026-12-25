@@ -1,12 +1,9 @@
 import React, { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { buildCircuit, disposeScene } from './trackScene.js'
-import { buildField, buildSafetyCar, BRAKES, CAR_LENGTH, TAIL } from './raceCar.js'
-import { buildDots, buildPuffs, buildRain } from './particles.js'
+import { buildSafetyCar, BRAKES, CAR_LENGTH, TAIL } from './raceCar.js'
 import { speedHere } from './circuit.js'
-import { trackLine } from './trackLine.js'
-import { onColor } from './format.js'
+import { buildStage } from './stage.js'
 
 // The race in 3D (VISUALS.md, V6 and V8), loaded only when a 3D view is on screen.
 // It is told where the cars are (`scene`, from sceneCars in circuit.js) and
@@ -14,7 +11,8 @@ import { onColor } from './format.js'
 //   circuit  the whole track from above; drag to turn it
 //   tv       a director follows the race: your cars, close fights, the leader
 //            (or, for a replay, the car the clip is about)
-//   car0/1   behind one of your cars
+//   car0/1   with one of your cars: behind it, on board, looking back at it or
+//            above it (`angle`)
 //   grid     along the grid before the start
 
 const MAX_CARS = 26
@@ -22,52 +20,24 @@ const SHOT_MS = 9000 // how long the director holds a shot
 const half = (deg) => Math.tan((deg * Math.PI) / 360)
 const ease = (dt, tau) => 1 - Math.exp(-dt / tau)
 
-export default function Track3D({ trackId, scene: data, wet, speed = 1, view, clip, teams, stand, names = [], onFocus, onSlow }) {
+export default function Track3D({ trackId, scene: data, wet, speed = 1, view, clip, teams, stand, names = [], onFocus, onSlow, angle = 'chase', party = false, api }) {
   const box = useRef(null)
   const live = useRef(null)
-  live.current = { data, view, clip, speed, onFocus, onSlow }
+  live.current = { data, view, clip, speed, onFocus, onSlow, angle, party }
   const garage = teams.join()
   const signs = names.join('|')
 
   useEffect(() => {
     const el = box.current
-    const coarse = window.matchMedia?.('(pointer: coarse)').matches
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true, powerPreference: 'high-performance' })
-    let ratio = Math.min(2, window.devicePixelRatio || 1)
-    renderer.setPixelRatio(ratio)
-    renderer.shadowMap.enabled = true
-    renderer.shadowMap.type = THREE.PCFShadowMap
-    renderer.debug.checkShaderErrors = false // asking would make the page wait for the graphics card
-    renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 1
-    renderer.domElement.style.opacity = 0 // until there is something to see
-    el.appendChild(renderer.domElement)
-
-    const scene = new THREE.Scene()
-    const circuit = buildCircuit(trackId, { teams: garage ? garage.split(',') : [], stand, wet, names: signs ? signs.split('|') : [], lite: coarse })
-    const line = trackLine(trackId)
-    scene.add(circuit.group)
-    scene.fog = circuit.fog
-    const mirror = circuit.sky.reflection(renderer)
-    scene.environment = mirror.texture
-    scene.environmentIntensity = circuit.sky.reflect
+    let wide = () => {}
+    const stage = buildStage(el, { trackId, wet, garage: garage ? garage.split(',') : [], stand, signs: signs ? signs.split('|') : [], cars: MAX_CARS, onResize: () => { if (live.current.view === 'circuit') wide() }, onSlow: () => live.current.onSlow?.() })
+    const { renderer, scene, circuit, line, field, bright, puffs, show, camera, still, coarse } = stage
     const haze = { near: scene.fog.near, far: scene.fog.far }
-    // The scenery's shadows are drawn once: nothing that casts one ever moves.
-    const map = coarse ? 2048 : 4096
-    circuit.sun.shadow.mapSize.set(map, map)
-    renderer.shadowMap.autoUpdate = false
-    renderer.shadowMap.needsUpdate = true
-    const field = buildField(MAX_CARS, onColor, { sun: circuit.sky.sunDir, shade: circuit.sky.shade })
+    const grass = circuit.group.getObjectByName('grass')
     const safety = buildSafetyCar()
-    const soft = buildDots(1900)
-    const bright = buildDots(700, { glow: true })
-    const puffs = buildPuffs(coarse ? 700 : 1500)
-    const rain = wet ? buildRain(coarse ? 800 : 1500) : null
-    scene.add(field.group, safety.group, soft.points, bright.points)
-    if (rain) scene.add(rain.lines)
+    scene.add(safety.group)
+    if (api) api.current = { photo: (f) => { stage.wants = f } }
 
-    const camera = new THREE.PerspectiveCamera(36, 1.6, 1, 2600)
     const controls = new OrbitControls(camera, renderer.domElement)
     Object.assign(controls, { enablePan: false, enableDamping: true, autoRotate: !still, autoRotateSpeed: 0.3, minDistance: 90, maxDistance: 900, maxPolarAngle: Math.PI * 0.44 })
     // It sways from side to side until someone turns it by hand.
@@ -80,9 +50,7 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, cl
     const [x0, x1] = ends(line.X)
     const [z0, z1] = ends(line.Z)
     const centre = new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2)
-    let aspect = 1.6
-    let height = 300
-    const wide = () => {
+    wide = () => {
       camera.fov = 32
       camera.updateProjectionMatrix()
       controls.target.copy(centre)
@@ -102,24 +70,6 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, cl
       }
       camera.position.set(centre.x, camera.position.y, centre.z + Math.cos(tilt) * (camera.position.y / Math.sin(tilt)))
     }
-    const resize = () => {
-      const w = el.clientWidth
-      const h = el.clientHeight
-      if (!w || !h) return
-      renderer.setSize(w, h)
-      aspect = w / h
-      height = h
-      camera.aspect = aspect
-      camera.updateProjectionMatrix()
-      if (live.current.view === 'circuit') wide()
-    }
-    resize()
-    const sizes = new ResizeObserver(resize)
-    sizes.observe(el)
-    let onScreen = true
-    const seen = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting })
-    seen.observe(el)
-
     // ---- Cars ----
 
     const index = new Map()
@@ -179,6 +129,7 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, cl
     const spot = new THREE.Vector3()
     const dress = (size) => {
       const { view: now } = live.current
+      const { height, aspect } = stage
       const px = (n) => (n / height) * 2 * half(camera.fov)
       const first = live.current.data.cars[0]
       camera.updateMatrixWorld()
@@ -191,7 +142,7 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, cl
         const close = now !== 'circuit' && d < (now === 'grid' ? 34 : now === 'tv' ? 95 : 60) && d > 11
         const tall = q.car.out ? 0 : q.car.mark ? (d > 11 ? (now === 'circuit' ? 19 : 20) : 0) : now === 'circuit' ? (q.car === first && !q.car.slow ? 15 : 0) : close ? 14 : 0
         q.tag = 0
-        if (!tall) continue
+        if (!tall || q.car.id === boarded) continue
         spot.set(q.x, q.y + 1.55, q.z).project(camera)
         if (spot.z < 1) wanted.push({ q, tall, rank: q.car.mark ? d - 1000 : d, x: (spot.x * height * aspect) / 2, y: (spot.y * height) / 2 })
       }
@@ -225,6 +176,7 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, cl
     let reach = null
     let lift = 0
     let tilt = 0
+    let boarded = null // the car the camera is fixed to
     // A point on the circuit averaged over a stretch, so the camera glides.
     const glide = (f, span, pit, out) => {
       let x = 0, y = 0, z = 0
@@ -245,8 +197,10 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, cl
       const { view: now, data: d, speed: sp } = live.current
       const cars = d.cars
       let id = null
+      let angleNow = null
       if (now === 'circuit' || !cars.length) {
         if (shown !== 'circuit') { wide(); shown = 'circuit' }
+        boarded = null
         Object.assign(scene.fog, { near: 700, far: 1900 }) // from this high, haze would hide the track
         if (Math.abs(controls.getAzimuthalAngle()) > 0.3 && controls.getAzimuthalAngle() * controls.autoRotateSpeed < 0) controls.autoRotateSpeed *= -1
         controls.update()
@@ -269,7 +223,8 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, cl
         let car = now === 'car0' || now === 'car1' ? cars.find((c) => c.slot === +now[3]) : null
         const tv = !car || car.out
         const field0 = running()
-        const start = tv && !live.current.clip?.focus && field0[0] && field0[0].f < 0.07 && field0[0].f > -0.02 && field0.length > 4
+        const flag = tv && live.current.party && !live.current.clip // the fireworks, from up the road
+        const start = flag || (tv && !live.current.clip?.focus && field0[0] && field0[0].f < 0.07 && field0[0].f > -0.02 && field0.length > 4)
         if (tv) {
           // One of your cars in the pits is worth a cut; otherwise shots change on the clock.
           const pit = field0.find((c) => c.mark && c.pit)
@@ -293,28 +248,53 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, cl
             shot = { at: ms, id: next?.id, turn: shot.turn + 1.9, n: shot.n + 1 }
             // At a watchable speed some shots come from close behind the car, down low.
             shot.low = sp <= 1 && shot.n % 3 === 2 && !!next && !next.pit
+            shot.board = sp <= 1 && shot.n % 5 === 4 && !!next && !next.pit
           }
           car = (part ? cars : field0).find((c) => c.id === shot.id) ?? field0[0]
         }
         if (!car) return 1
         id = car.id
         const side = tv && !start && live.current.clip && shot.side
-        const key = `${now}|${id}|${start}|${tv && shot.low && !car.pit}|${live.current.clip ? shot.n : ''}`
+        const angle = tv ? (shot.board && !start && !live.current.clip && !car.pit ? 'board' : null) : live.current.angle
+        const key = `${now}|${angle}|${id}|${start}|${tv && shot.low && !car.pit}|${live.current.clip ? shot.n : ''}`
         const cut = shown !== key
+        angleNow = angle
         shown = key
         const pace = Math.max(0, Math.log2(sp) + 1) // 0 at half speed or slower
         if (start) {
           // The start, from the end of the straight.
-          glide(field0[0].f - 0.02, 0.01, false, look)
+          glide(flag ? 0 : field0[0].f - 0.02, 0.01, false, look)
           line.place(startAt, line.pit * -4.4, p)
           from.set(p.x, 8, p.z)
-          camera.fov = 30
+          camera.fov = flag ? 52 : 30
+          if (flag) look.y += 13
         } else if (side) {
           // From beside the track, zooming to keep the car the same size.
           const q = poses[slot(id)]
           look.set(q.x, q.y + 0.6, q.z)
           from.set(side.x, side.y, side.z)
           camera.fov = Math.max(9, Math.min(52, (2 * Math.atan(9 / from.distanceTo(look)) * 180) / Math.PI))
+        } else if (angle === 'board' || angle === 'back') {
+          // Fixed to the car: over the driver's head, or ahead of the nose looking back.
+          const q = poses[slot(id)]
+          const at = (along, up, out) => out.set(q.x + q.hx * along, q.y + 0.23 + up, q.z + q.hz * along)
+          if (angle === 'board') {
+            at(-0.32, 1.06, from)
+            glide(car.f + 9 / line.length, 3 / line.length, car.pit, look)
+            look.lerp(at(9, 0.45, spot), 0.55)
+            look.y = q.y + 0.5
+            camera.fov = 74 + 10 * Math.min(1, speedHere(trackId, car.f) / 330)
+          } else {
+            at(4.4, 1.15, from)
+            at(-3, 0.55, look)
+            camera.fov = 58
+          }
+        } else if (angle === 'above') {
+          const r = 11 + 4 * pace
+          glide(car.f + 2 / line.length, 3 / line.length, car.pit, look)
+          const a = ms * 0.00012
+          from.set(look.x + Math.cos(a) * r * 0.6, look.y + 15 + 5 * pace, look.z + Math.sin(a) * r * 0.6)
+          camera.fov = 44
         } else if (tv && shot.low && !start && !live.current.clip && !car.pit) {
           const back = Math.min(line.behind(car.f, 11 + 6 * pace), 17)
           glide(car.f + (back * 0.28) / line.length, (back * 0.28) / line.length, false, look)
@@ -347,7 +327,7 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, cl
           camera.fov = 50 + 7 * Math.min(1, speedHere(trackId, car.f) / 330)
         }
         // Climb while a building or a tree hides the car, and come back down after.
-        const low = tv && shot.low && !live.current.clip && !car.pit
+        const low = tv && ((shot.low && !live.current.clip && !car.pit) || angle === 'board')
         if (tv && !start && !side && !low) {
           if (cut) lift = 0
           const rise = (y) => ({ x: from.x, y: from.y + y, z: from.z })
@@ -365,11 +345,12 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, cl
       if (now === 'car0' || now === 'car1') {
         const car = cars.find((c) => c.id === id)
         const q = car && poses[slot(car.id)]
-        if (q?.on && !still) { tilt += (q.roll * 0.55 - tilt) * ease(dt, 0.25); const v = Math.min(1, Math.abs(q.v) / 200) * 0.0016; camera.rotateZ(tilt + Math.sin(ms * 0.043) * v); camera.rotateX(Math.sin(ms * 0.061) * v) }
+        if (q?.on && !still) { tilt += (q.roll * 0.55 - tilt) * ease(dt, 0.25); const v = Math.min(1, Math.abs(q.v) / 200) * 0.0016; camera.rotateZ(tilt + Math.sin(ms * 0.043) * v); camera.rotateX(Math.sin(ms * 0.061) * v * (angleNow === 'board' ? 2.5 : 1)) }
       }
-      camera.near = 0.8
+      camera.near = angleNow === 'board' || angleNow === 'back' ? 0.12 : 0.8
       camera.updateProjectionMatrix()
       live.current.onFocus?.(id)
+      boarded = angleNow === 'board' ? id : null
       return Math.max(1, Math.min(1.7, camera.position.distanceTo(look) / 42))
     }
 
@@ -404,9 +385,9 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, cl
         }
         if (!wet && fast > 20 && !live.current.data.sc) {
           // Sparks where the floor touches down on the fast bits, and smoke from a locked wheel.
-          if (kmh > 285 && chance(circuit.night ? 7 : 4, dt)) for (let k = 0; k < 9; k++) {
+          if (kmh > 285 && chance(circuit.night ? 7 : 4, dt)) for (let k = 0; k < 16; k++) {
             const [x, y, z] = turned(q, [-1.6 - Math.random() * 1.5, 0.05, (Math.random() - 0.5) * 0.8])
-            puffs.throwOut({ x, y, z, vx: q.hx * fast * 0.25 + (Math.random() - 0.5) * 4, vy: 1.5 + Math.random() * 3.4, vz: q.hz * fast * 0.25 + (Math.random() - 0.5) * 4, fall: 9, drag: 1, life: 0.3 + Math.random() * 0.45, size: 0.34, color: k % 3 ? '#ffb347' : '#fff0c4', alpha: 1, glow: true })
+            puffs.throwOut({ x, y, z, vx: q.hx * fast * 0.35 + (Math.random() - 0.5) * 5, vy: 1.2 + Math.random() * 4, vz: q.hz * fast * 0.35 + (Math.random() - 0.5) * 5, fall: 10, drag: 0.8, life: 0.3 + Math.random() * 0.5, size: 0.2, color: k % 3 ? '#ffb347' : '#fff0c4', alpha: 1, glow: true })
           }
           if (q.heat > 0.75 && chance(1.1, dt)) for (let k = 0; k < 5; k++) {
             const [x, y, z] = turned(q, [1.2, 0.05, 0.6 * (k % 2 ? 1 : -1)])
@@ -418,30 +399,15 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, cl
         const flash = wet || q.car.pit || live.current.data.sc != null ? (ms % 260 < 150 ? 1 : 0.1) : q.heat > 0.3 ? 0.55 : 0
         if (flash) { const [x, y, z] = turned(q, TAIL); bright.put(x, y, z, 1.5, '#ff1a22', flash); bright.put(x, y, z, 0.35, '#ff9a9a', flash) }
       }
-      for (const l of circuit.lamps) { bright.put(l.x, l.y, l.z, wide ? 7 : 5.5, '#ffe9bd', circuit.night ? 0.55 : 0.35) }
-      puffs.step(dt, soft, bright)
-      const zoom = (renderer.domElement.height / 2) / half(camera.fov)
-      soft.done(zoom)
-      bright.done(zoom)
-      rain?.fall(ms, look, wide ? 330 : 80)
-      circuit.tick(still ? 0 : ms)
+      const first = live.current.data.cars.find((c) => !c.out && !c.slow)
+      show.tick(ms, dt, { lead: first ? first.f : null, party: live.current.party, look, puffs, wide })
+      stage.dust(ms, dt, look, wide)
     }
 
     // ---- The loop ----
 
-    // The graphics card gets the scene ready in the background; the first picture follows.
-    let ready = false
-    let gone = false
-    if (renderer.extensions.has('KHR_parallel_shader_compile')) renderer.compileAsync(scene, camera).catch(() => {}).then(() => { ready = true })
-    else ready = true
-    let last = performance.now()
     let size = 1
-    let slow = { t: 0, n: 0 }
-    renderer.setAnimationLoop((ms) => {
-      const raw = ms - last
-      last = ms
-      if (gone || !ready || !onScreen || document.hidden) { slow = { t: 0, n: 0 }; return }
-      const dt = Math.max(0, Math.min(0.1, raw / 1000))
+    stage.run((ms, dt) => {
       drive(dt)
       size = aim(ms, dt)
       dress(size)
@@ -455,27 +421,15 @@ export default function Track3D({ trackId, scene: data, wet, speed = 1, view, cl
         safety.flash(ms)
       }
       specks(ms, dt)
-      renderer.render(scene, camera)
-      renderer.domElement.style.opacity = 1
-      // Too slow on this device: draw fewer pixels, and in the end give up on 3D.
-      if (raw < 1000) { slow.t += raw; slow.n++ }
-      if (slow.n >= 45) {
-        const mean = slow.t / slow.n
-        slow = { t: 0, n: 0 }
-        if (mean > 38 && ratio > 0.7) { ratio = Math.max(0.7, ratio * 0.7); renderer.setPixelRatio(ratio); resize() } else if (mean > 240) live.current.onSlow?.()
-      }
+      const now = live.current.view
+      if (grass) grass.visible = now !== 'circuit' // from up there the blades are specks
+      const ridden = (now === 'car0' || now === 'car1') && live.current.angle !== 'above' && poses[slot(live.current.data.cars.find((c) => c.slot === +now[3])?.id)]
+      stage.shoot(ms, dt, { rush: ridden?.on && Math.abs(ridden.v) > 3 ? Math.min(1, speedHere(trackId, ridden.f) / 320) ** 2 : 0, model: now === 'circuit', drops: wet && now !== 'circuit' })
     })
     return () => {
-      gone = true
-      renderer.setAnimationLoop(null)
-      sizes.disconnect()
-      seen.disconnect()
+      if (api) api.current = null
       controls.dispose()
-      disposeScene(scene)
-      mirror.dispose()
-      renderer.dispose()
-      renderer.forceContextLoss()
-      renderer.domElement.remove()
+      stage.dispose()
     }
   }, [trackId, wet, garage, stand, signs])
 

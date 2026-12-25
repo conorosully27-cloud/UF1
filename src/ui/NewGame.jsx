@@ -10,7 +10,7 @@ import Badge from './Badge.jsx'
 import Face from './Face.jsx'
 import { CarPreview } from './CarView.jsx'
 import { Seg } from './weekendParts.jsx'
-import { BADGE_SHAPES, LIVERY_ACCENTS, livery } from './livery.js'
+import { BADGE_SHAPES, LIVERY_ACCENTS, LIVERY_PATTERNS, livery } from './livery.js'
 
 // The livery's second colour and the badge's shape, with the badge as it will look.
 export function LiveryPicker({ team, onPick }) {
@@ -23,6 +23,8 @@ export function LiveryPicker({ team, onPick }) {
         <div className="swatches">
           {LIVERY_ACCENTS.map((c) => <button key={c} aria-label={`Second colour ${c}`} className={l.accent === c ? 'on' : ''} disabled={c === team.color} style={{ background: c }} onClick={() => onPick({ accent: c })} />)}
         </div>
+        <p>Pattern</p>
+        <Seg value={l.pattern} options={LIVERY_PATTERNS.map((name, i) => [i, name])} onPick={(pattern) => onPick({ pattern })} />
         <p>Badge</p>
         <div className="swatches">
           {Object.keys(BADGE_SHAPES).map((b) => <button key={b} aria-label={`Badge: ${b}`} className={`shape${l.badge === b ? ' on' : ''}`} onClick={() => onPick({ badge: b })}><Badge team={team} size={26} shape={b} /></button>)}
@@ -42,7 +44,7 @@ export default function NewGame({ onStart }) {
   const [difficulty, setDifficulty] = useState('normal')
   const [seats, setSeats] = useState([null, null, null]) // two race drivers and a reserve
   const [color, setColor] = useState(PLAYER_COLORS[0])
-  const [look, setLook] = useState({ accent: '#ffffff', badge: 'shield' })
+  const [look, setLook] = useState({ accent: '#ffffff', badge: 'shield', pattern: 0 })
   const [involvement, setInvolvement] = useState('live')
 
   const pool = useMemo(() => POOL_DRIVERS
@@ -66,7 +68,7 @@ export default function NewGame({ onStart }) {
           <Badge team={team} size={72} />
           <div><p>Ultimate F1 Manager</p><h1>{team.name}</h1><p>The twelfth team on the 2027 grid</p></div>
         </div>
-        <div className="found-car"><CarPreview color={color} accent={paint.accent} /></div>
+        <div className="found-car"><CarPreview color={color} accent={paint.accent} pattern={paint.pattern} /></div>
       </header>
       <div className="found-form">
         <section className="panel">

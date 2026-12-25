@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { dice } from './trackLine.js'
 
 // Up to `max` soft dots, written afresh every frame: `put` each, then `done`.
-export function buildDots(max, { glow = false } = {}) {
+export function buildDots(max, { glow = false, power = 1 } = {}) {
   const g = new THREE.BufferGeometry()
   const pos = new Float32Array(max * 3)
   const col = new Float32Array(max * 4)
@@ -15,7 +15,7 @@ export function buildDots(max, { glow = false } = {}) {
   g.setAttribute('tint', new THREE.BufferAttribute(col, 4))
   g.setAttribute('size', new THREE.BufferAttribute(size, 1))
   const material = new THREE.ShaderMaterial({
-    uniforms: { zoom: { value: 1 } },
+    uniforms: { zoom: { value: 1 }, power: { value: power } },
     vertexShader: `
       attribute vec4 tint; attribute float size; uniform float zoom; varying vec4 vTint;
       void main() {
@@ -27,12 +27,12 @@ export function buildDots(max, { glow = false } = {}) {
         gl_Position = projectionMatrix * at;
       }`,
     fragmentShader: `
-      varying vec4 vTint;
+      varying vec4 vTint; uniform float power;
       void main() {
         float r = length(gl_PointCoord - 0.5) * 2.0;
         float a = 1.0 - smoothstep(0.0, 1.0, r);
         ${glow ? 'a = a * a + 0.6 * smoothstep(0.25, 0.0, r);' : ''}
-        gl_FragColor = vec4(vTint.rgb, vTint.a * a);
+        gl_FragColor = vec4(vTint.rgb * power, vTint.a * a);
         #include <colorspace_fragment>
       }`,
     transparent: true,
@@ -82,7 +82,7 @@ export function buildPuffs(max) {
         p.y = Math.max(0.25, p.y + p.vy * dt)
         p.z += p.vz * dt
         const t = 1 - p.left / p.life
-        ;(p.glow ? bright : soft).put(p.x, p.y, p.z, p.size + p.grow * t, p.color, p.alpha * Math.min(1, t * 8) * (1 - t))
+        ;(p.glow ? bright : soft).put(p.x, p.y, p.z, Math.max(0.05, p.size + p.grow * t), p.color, p.alpha * Math.min(1, t * 8) * (1 - t))
       }
     },
   }

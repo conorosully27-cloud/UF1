@@ -19,7 +19,7 @@ const LENGTH = {
   spa: 7004, budapest: 4381, monza: 5793, baku: 6003, singapore: 4940, austin: 5513, saopaulo: 4309, abudhabi: 5281,
 }
 
-const CAR = {
+export const CAR = {
   samples: 720, // points round the lap
   smooth: 4, // passes of a three-point average over the resampled outline
   span: 3, // samples either side used to measure a corner's radius
@@ -113,7 +113,7 @@ function buildProfile(trackId) {
     return w + tau[i] + (tau[i + 1] - tau[i]) * (x - i)
   }
   const speedAt = (f) => v[Math.floor((((f % 1) + 1) % 1) * n) % n] * 3.6
-  return { warp, unwarp, speedAt, lap, top: Math.max(...v) * 3.6, slowest: Math.min(...v) * 3.6, points: p }
+  return { warp, unwarp, speedAt, lap, top: Math.max(...v) * 3.6, slowest: Math.min(...v) * 3.6, points: p, metres: LENGTH[trackId] ?? 5000 }
 }
 
 export function getProfile(trackId) {

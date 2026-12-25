@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { newGame, startSeason, simulateRound, endSeason, prepareTargets, backToPreseason, year, playerPosition, overall, PLAYER, SAVE_VERSION, migrateSave } from './engine/game.js'
 import { forecast } from './engine/economy.js'
 import { plannedSpendPerRound, tighteningPlan, AREAS } from './engine/development.js'
@@ -16,6 +16,7 @@ import HonoursTab from './ui/Honours.jsx'
 import LiveWeekend, { Debrief } from './ui/LiveWeekend.jsx'
 import { CalendarStrip, NextRace, RivalCard, GapChart, Promises } from './ui/PitWall.jsx'
 import { beginWeekend, weekendActive } from './engine/live.js'
+import { download } from './ui/download.js'
 import { PLAYER_COLORS } from './engine/data/teams.js'
 import { MomentContext, MomentLayer, useMoments } from './ui/Moments.jsx'
 import { resultMoments, deciderMoment, titleFightMoment, ownerMoment, redMoment, crisisMoment, signedMoment, leftMoment, sponsorMoment } from './ui/raceMoments.js'
@@ -30,8 +31,13 @@ import Todo from './ui/Todo.jsx'
 import Badge from './ui/Badge.jsx'
 import { livery } from './ui/livery.js'
 import { sound } from './ui/sound.js'
+import DriveButton, { DriveContext } from './ui/DriveButton.jsx'
+import { LOOKS } from './ui/looks.js'
+import { hasWebGL } from './ui/webgl.js'
 import { useSound } from './ui/SoundButton.jsx'
 import { Seg } from './ui/weekendParts.jsx'
+
+const Drive = lazy(() => import('./ui/Drive.jsx'))
 
 const KEY = 'uf1-save'
 
@@ -44,14 +50,6 @@ function loadSave() {
     if (g?.version === SAVE_VERSION) return { game: migrateSave(g), unreadable: null }
   } catch { /* storage turned off, or a damaged save */ }
   return { game: null, unreadable: raw }
-}
-
-function download(text, name) {
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-  a.download = name
-  a.click()
-  URL.revokeObjectURL(a.href)
 }
 
 // Whether the game was saved: storage can be full, or turned off.
@@ -176,7 +174,7 @@ function Home({ game, act, last, setTab }) {
           </p>
         )}
         {game.tighteningKnown && <p>Next winter's rule change will hit <b>{AREAS[tighteningPlan(game)].label}</b> hardest.</p>}
-        <div className="actions">{live ? <>{goLive}{goQuick}</> : <>{goQuick}{goLive}</>}</div>
+        <div className="actions">{live ? <>{goLive}{goQuick}</> : <>{goQuick}{goLive}</>}<DriveButton trackId={game.calendar[game.round]} className="ghost" /></div>
         {waiting && <p className="muted">Make this round's decision first.</p>}
       </NextRace>
       {!deferred && <DecisionPanel game={game} act={act} />}
@@ -200,6 +198,8 @@ function Home({ game, act, last, setTab }) {
 }
 
 function SettingsTab({ game, act, theme, setTheme }) {
+  const [looks, setLooks] = useState(() => { try { return localStorage.getItem('uf1-graphics') ?? 'auto' } catch { return 'auto' } })
+  const pickLooks = (v) => { setLooks(v); try { localStorage.setItem('uf1-graphics', v) } catch { /* not kept: fine */ } }
   const heard = useSound()
   return (
     <div>
@@ -222,6 +222,10 @@ function SettingsTab({ game, act, theme, setTheme }) {
       <div className="panel">
         <div className="kicker">Look</div>
         <div style={{ margin: '8px 0' }}><Seg value={theme} options={[['dark', 'Dark'], ['light', 'Light']]} onPick={setTheme} /></div>
+        {hasWebGL() && <>
+          <div className="setrow"><span>3D graphics</span><Seg value={looks} options={LOOKS} onPick={pickLooks} /></div>
+          <p className="muted">Auto starts as high as the device should manage and steps down if it cannot keep up. The others stay as you set them. A change shows the next time a 3D view opens.</p>
+        </>}
         <p>Team colour</p>
         <div className="swatches">
           {PLAYER_COLORS.map((c) => <button key={c} aria-label={`Team colour ${c}`} className={game.teams[PLAYER].color === c ? 'on' : ''} style={{ background: c }} onClick={() => act((g) => { g.teams[PLAYER].color = c })} />)}
@@ -303,6 +307,8 @@ export default function App() {
   // Drivers' and teams' pages, opened by their names and from one another.
   const [trail, setTrail] = useState([])
   const openProfile = useCallback((what) => setTrail((q) => (q.at(-1)?.driver === what.driver && q.at(-1)?.team === what.team ? q : [...q, what])), [])
+  const [driving, setDriving] = useState(null) // the circuit being driven, if one is
+  const stopDriving = useCallback(() => setDriving(null), [])
   const show = useCallback((m) => setMoments((q) => (q.some((x) => x.key === m.key) ? q : [...q, m])), [])
   const momentDone = useCallback(() => setMoments((q) => q.slice(1)), [])
   const momentApi = useMemo(() => ({ show, active: moments[0] ?? null }), [show, moments])
@@ -382,6 +388,7 @@ export default function App() {
   return (
     <MomentContext.Provider value={momentApi}>
     <ProfileContext.Provider value={openProfile}>
+    <DriveContext.Provider value={setDriving}>
     <MomentLayer queue={moments} onDone={momentDone} />
     <div className="shell">
       <aside className="side">
@@ -399,6 +406,7 @@ export default function App() {
               {s.tabs.length > 1 && <div className="nav-tabs">{s.tabs.map(([id, label]) => <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>)}</div>}
             </div>
           ))}
+          <DriveButton trackId={game.calendar[Math.min(game.round, game.calendar.length - 1)]} className="nav-drive" />
         </nav>
       </aside>
       <main className="app">
@@ -436,6 +444,8 @@ export default function App() {
         </main>
     </div>
     <Profile game={game} trail={trail} setTrail={setTrail} />
+    {driving && <Suspense fallback={<div className="drive"><div className="tv-wait">Warming the tyres…</div></div>}><Drive game={game} trackId={driving} onClose={stopDriving} /></Suspense>}
+    </DriveContext.Provider>
     </ProfileContext.Provider>
     </MomentContext.Provider>
   )

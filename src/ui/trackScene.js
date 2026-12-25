@@ -10,7 +10,8 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { TRACK_BY_ID } from '../engine/data/tracks.js'
 import { SCENERY } from './data/scenery.js'
-import { block, canvasTexture, carpet, copies, grain, hoarding, painted, softDot, strip } from './shapes.js'
+import { bladePicture, buildCrowd, crown, facade, grounded, leafy, noiseTexture, tarmac, tuft } from './nature.js'
+import { block, canvasTexture, carpet, copies, grain, hoarding, painted, ribbon, softDot, strip } from './shapes.js'
 import { buildSky } from './sky.js'
 import { getProfile } from './speedProfile.js'
 import { HALF, clamp, dice, smooth, trackLine } from './trackLine.js'
@@ -32,30 +33,13 @@ const LANDMARKS = {
   stadium: () => [[new THREE.CylinderGeometry(17, 13, 8, 28, 1, true).translate(0, 4, 0), '#eef1f4'], [new THREE.CylinderGeometry(13, 11, 7, 28, 1, true).translate(0, 3.5, 0), '#19a3a8'], [new THREE.CircleGeometry(11, 24).rotateX(-Math.PI / 2).translate(0, 0.3, 0), '#5fae4d'], ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [block(0.8, 19, 0.8, a * 14, 9, b * 14), '#f4f5f7'])],
 }
 
-// The top of a tree, darker underneath and lighter where the sun gets to it.
-function crown(kind) {
-  const ball = (r, d, x, y, z) => new THREE.IcosahedronGeometry(r, d).translate(x, y, z)
-  const g = mergeGeometries((kind === 'pine' ? [new THREE.ConeGeometry(1.6, 2.1, 8).translate(0, 1.9, 0), new THREE.ConeGeometry(1.25, 1.9, 8).rotateY(0.4).translate(0, 3.1, 0), new THREE.ConeGeometry(0.8, 1.9, 8).translate(0, 4.4, 0)]
-    : kind === 'palm' ? Array.from({ length: 7 }, (_, k) => new THREE.PlaneGeometry(2.3, 0.62, 3, 1).rotateX(-Math.PI / 2).translate(1.15, 0, 0)).map((q, k) => { const p = q.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setXYZ(i, x * 0.92, 0.35 * x - 0.36 * x * x - Math.abs(p.getZ(i)) * 0.35, p.getZ(i) * (1.15 - x * 0.36)) } return q.rotateY((k * Math.PI * 2) / 7 + (k % 2) * 0.2).translate(0, 4.4, 0) })
-      : [ball(1.55, 1, 0, 3, 0), ball(1.05, 0, 0.95, 2.35, 0.45), ball(0.95, 0, -0.8, 2.3, -0.55)]).map((q) => (q.index ? q.toNonIndexed() : q)))
-  if (kind === 'palm') { const both = g.clone(); const p = both.attributes.position; for (let i = 0; i < p.count; i += 3) { const a = [p.getX(i + 1), p.getY(i + 1), p.getZ(i + 1)]; p.setXYZ(i + 1, p.getX(i + 2), p.getY(i + 2), p.getZ(i + 2)); p.setXYZ(i + 2, ...a) } return shaded(mergeGeometries([g, both])) }
-  return shaded(g)
-}
-function shaded(g) {
-  const p = g.attributes.position
-  g.computeBoundingBox()
-  const { min, max } = g.boundingBox
-  g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: p.count }).flatMap((_, i) => { const v = 0.62 + 0.55 * ((p.getY(i) - min.y) / (max.y - min.y)); return [v, v, v * 0.94] }), 3))
-  g.computeVertexNormals()
-  return g
-}
-
 // ---- The circuit ----
 
 // Everything but the cars. `teams` are the garage colours along the pit lane,
 // `stand` your team's, `names` go on the boards round the track; `wet` darkens the
-// sky and shines the road. `lite` leaves some of it out for a phone.
-export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = false, names = [], lite = false } = {}) {
+// sky and shines the road. `lite` leaves some of it out for a phone; `mirror`
+// (mirror.js) is what the road reflects.
+export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = false, names = [], lite = false, mirror = null } = {}) {
   const look = SCENERY[trackId]
   const line = trackLine(trackId)
   const { n, place, pit, distance, wrap } = line
@@ -66,6 +50,8 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
   const lamplit = night || look.light === 'dusk'
   group.add(sky.group)
   const clock = { value: 0 } // seconds, for what waves and bobs
+  const joy = { value: 0.15 } // how much the crowd has to cheer about
+  const noise = noiseTexture()
   const flat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
   const add = (mesh, cast = false, take = true) => { mesh.castShadow = cast; mesh.receiveShadow = take; group.add(mesh); return mesh }
 
@@ -113,8 +99,8 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
   const land = new THREE.PlaneGeometry(1900, 1600, 150, 126).rotateX(-Math.PI / 2)
   const p = land.attributes.position
   const paint = []
-  const c1 = new THREE.Color(look.ground[0])
-  const c2 = new THREE.Color(look.ground[1])
+  const c1 = new THREE.Color(look.ground[0]).offsetHSL(0, -0.07, 0.01)
+  const c2 = new THREE.Color(look.ground[1]).offsetHSL(0, -0.07, 0.01)
   const c = new THREE.Color()
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i)
@@ -124,13 +110,8 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
     paint.push(c.r, c.g, c.b)
   }
   land.setAttribute('color', new THREE.Float32BufferAttribute(paint, 3))
-  const turf = grain(512, 46, rnd, (x, w) => {
-    if (!look.walls) for (let k = 0; k < 8; k++) { x.fillStyle = k % 2 ? 'rgba(0,0,0,.03)' : 'rgba(255,255,255,.05)'; x.fillRect((k * w) / 8, 0, w / 8, w) }
-    for (let k = 0; k < 900; k++) { x.fillStyle = `rgba(0,0,0,${rnd() * 0.12})`; x.fillRect(rnd() * w, rnd() * w, 1 + rnd() * 3, 1 + rnd() * 3) }
-  })
-  const uv = land.attributes.uv
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) + p.getZ(i) * 0.35) / 46, (p.getZ(i) - p.getX(i) * 0.35) / 46)
-  add(new THREE.Mesh(land, new THREE.MeshLambertMaterial({ vertexColors: true, map: turf })))
+  const soil = grounded(new THREE.MeshLambertMaterial({ vertexColors: true }), noise, { mown: look.walls ? 0 : 0.09 })
+  add(new THREE.Mesh(land, soil))
 
   // Water with small waves that drift, so it catches the sky.
   const ripples = canvasTexture(128, 128, (x, w) => {
@@ -145,7 +126,7 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
   })
   ripples.colorSpace = THREE.NoColorSpace
   ripples.wrapS = ripples.wrapT = THREE.RepeatWrapping
-  const waterMat = new THREE.MeshStandardMaterial({ color: night ? '#16395c' : wet ? '#40596a' : look.walls ? '#17709b' : '#2b7ba6', roughness: wet ? 0.4 : 0.24, metalness: 0, envMapIntensity: 0.55, emissive: night ? '#0b1a2c' : '#000000', normalMap: ripples, normalScale: new THREE.Vector2(0.22, 0.22), side: THREE.DoubleSide })
+  const waterMat = new THREE.MeshStandardMaterial({ color: night ? '#16395c' : wet ? '#40596a' : look.walls ? '#17709b' : '#2b7ba6', roughness: wet ? 0.35 : 0.1, metalness: 0, envMapIntensity: 0.9, emissive: night ? '#0b1a2c' : '#000000', normalMap: ripples, normalScale: new THREE.Vector2(0.42, 0.42), side: THREE.DoubleSide })
   for (const w of shores) {
     const shape = []
     const beach = []
@@ -189,21 +170,21 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
   const strips = []
   const verge = night ? '#6d8053' : look.walls ? '#8a8c8c' : look.ground[1]
   const stones = grain(256, 90, rnd)
-  add(new THREE.Mesh(carpet(line, 0, n, () => [-HALF - 1.6, HALF + 1.6], 0.06, () => verge, { scale: 9 }), new THREE.MeshLambertMaterial({ vertexColors: true, map: turf })))
+  add(new THREE.Mesh(carpet(line, 0, n, () => [-HALF - 1.6, HALF + 1.6], 0.06, () => verge, { scale: 9 }), soil))
   for (const s of look.walls ? [] : [-1, 1]) {
     const w = (i) => HALF + 6.6 * room[s][wrap(i)]
     if (look.runoff) {
       for (let k = 0; k < 6; k++) strips.push(strip(line, 0, n, (i) => [s * (HALF + (w(i) - HALF) * (k / 6)), 0.1], (i) => [s * (HALF + (w(i) - HALF) * ((k + 1) / 6)), 0.1], (i) => (w(i) > HALF + 0.3 ? look.runoff[k % look.runoff.length] : null)))
     } else {
       const sand = ['#cbb68a', '#d8c59b', '#cdb98d']
-      add(new THREE.Mesh(carpet(line, 0, n, (i) => [HALF, HALF + (w(i) - HALF) * 0.5, w(i)].map((v) => v * s), 0.1, (i, k) => sand[k], { scale: 5, skip: (i) => w(i) < HALF + 0.3 }), new THREE.MeshLambertMaterial({ vertexColors: true, map: stones })))
+      add(new THREE.Mesh(carpet(line, 0, n, (i) => [HALF, HALF + (w(i) - HALF) * 0.5, w(i)].map((v) => v * s), 0.1, (i, k) => sand[k], { scale: 5, skip: (i) => w(i) < HALF + 0.3 }), grounded(new THREE.MeshLambertMaterial({ vertexColors: true, map: stones }), noise, { rough: 0.6 })))
     }
   }
   // The road: grain in the tarmac, rubber laid down along the racing line, most
   // of it where cars brake and turn, and dust off the line.
   const profile = getProfile(trackId)
   const brake = even(Array.from({ length: n }, (_, i) => clamp((profile.speedAt(i / n) - profile.speedAt((i + 9) / n)) / 70, 0, 1)), 4)
-  const tarmac = grain(512, 70, rnd, (x, w) => {
+  const seams = grain(512, 40, rnd, (x, w) => {
     for (let k = 0; k < 26; k++) { x.fillStyle = `rgba(${k % 2 ? '0,0,0' : '255,255,255'},.05)`; x.beginPath(); x.ellipse(rnd() * w, rnd() * w, 30 + rnd() * 70, 60 + rnd() * 120, 0, 0, 7); x.fill() }
     x.strokeStyle = 'rgba(0,0,0,.16)'
     for (const at of [0.25, 0.75]) { x.beginPath(); x.moveTo(w * at, 0); x.lineTo(w * at, w); x.stroke() }
@@ -213,13 +194,13 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
   const tone = new THREE.Color()
   const run = (i) => line.racingLine(i / n)
   const across = Array.from({ length: 15 }, (_, k) => -HALF + (k / 14) * HALF * 2)
-  const road = new THREE.MeshStandardMaterial({ vertexColors: true, map: tarmac, roughness: wet ? 0.3 : 0.92, roughnessMap: wet ? stones : null, metalness: wet ? 0.35 : 0 })
+  const road = tarmac(new THREE.MeshStandardMaterial({ vertexColors: true, map: seams, roughness: 0.86, metalness: 0 }), noise, { wet, mirror, shine: night ? 0.55 : look.light === 'dusk' ? 0.34 : 0.12 })
   add(new THREE.Mesh(carpet(line, 0, n, () => across, 0.16, (i, k, lat) => {
     const j = wrap(i)
     const laid = 0.34 + 0.4 * Math.max(brake[j], Math.min(1, sharp(j) / 0.06))
     return tone.copy(base).multiplyScalar(0.95 + 0.1 * Math.sin(j * 0.31) * Math.sin(j * 0.053 + 1)).lerp(rubber, laid * Math.exp(-(((lat - run(j)) / 0.95) ** 2)))
-  }, { scale: 6 }), road))
-  add(new THREE.Mesh(carpet(line, Math.floor(line.entry * n), Math.ceil(line.exit * n), (i) => { const at = line.laneAt * line.laneRamp(i / n); return (pit > 0 ? [at - 1.4, at + 1.4] : [-at - 1.4, -at + 1.4]) }, 0.13, () => tone.copy(base).multiplyScalar(1.1), { scale: 6 }), road))
+  }, { scale: 6 }), road)).name = 'road'
+  add(new THREE.Mesh(carpet(line, Math.floor(line.entry * n), Math.ceil(line.exit * n), (i) => { const at = line.laneAt * line.laneRamp(i / n); return (pit > 0 ? [at - 1.4, at + 1.4] : [-at - 1.4, -at + 1.4]) }, 0.13, () => tone.copy(base).multiplyScalar(1.1), { scale: 6 }), road)).name = 'road'
   // Skid marks into the corners.
   const skids = []
   for (let i = 0; i < n; i++) {
@@ -229,13 +210,25 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
     for (const side of [-0.62, 0.62]) if (rnd() < 0.8) skids.push(strip(line, i, i + long, (j) => [clamp(run(j) + off + side - 0.11, -HALF + 0.3, HALF - 0.5), 0.185], (j) => [clamp(run(j) + off + side + 0.11, -HALF + 0.5, HALF - 0.3), 0.185], () => '#000000'))
   }
   if (skids.length && !wet) add(new THREE.Mesh(mergeGeometries(skids), new THREE.MeshBasicMaterial({ color: '#0c0c0e', transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 })), false, false)
+  const kerbs = []
   for (const s of [-1, 1]) {
     strips.push(strip(line, 0, n, () => [s * (HALF - 0.2), 0.21], () => [s * HALF, 0.21], () => (night ? '#ffffff' : '#eceef1')))
     // Kerbs: raised, red and white.
-    const kerb = (i) => (Math.max(sharp(i - 4), sharp(i + 4)) > 0.034 ? (Math.floor(i / 2) % 2 ? look.kerb ?? '#d3271f' : '#f4f4f2') : null)
-    strips.push(strip(line, 0, n, () => [s * HALF, 0.2], () => [s * (HALF + 0.55), 0.3], kerb))
-    strips.push(strip(line, 0, n, () => [s * (HALF + 0.55), 0.3], () => [s * (HALF + 0.85), 0.12], kerb))
+    const flat0 = (i) => Math.max(sharp(i - 4), sharp(i), sharp(i + 4)) <= 0.034
+    kerbs.push(ribbon(line, 0, n, [[-0.04, 0.17], [0.16, 0.27], [0.5, 0.33], [0.74, 0.33], [0.95, 0.1]].map(([out, y]) => () => [s * (HALF + out), y]), 3.2, flat0))
   }
+  const stripes = canvasTexture(64, 256, (x, w, h) => {
+    for (const [y, color] of [[0, look.kerb ?? '#cf1f1a'], [h / 2, '#f2f2ef']]) {
+      x.fillStyle = color
+      x.fillRect(0, y, w, h / 2)
+      x.fillStyle = 'rgba(0,0,0,.28)'
+      x.fillRect(0, y, w, 5)
+      for (let k = 0; k < 120; k++) { x.fillStyle = `rgba(20,20,22,${rnd() * 0.3})`; x.fillRect(rnd() * w, y + rnd() * (h / 2), 1 + rnd() * 2, 3 + rnd() * 16) }
+    }
+  })
+  stripes.wrapT = THREE.RepeatWrapping
+  stripes.anisotropy = 8
+  add(new THREE.Mesh(mergeGeometries(kerbs), new THREE.MeshStandardMaterial({ map: stripes, roughness: wet ? 0.2 : 0.55 })))
   if (line.over != null) {
     // Suzuka's bridge: solid sides up to the crossing, with room for the track below.
     for (const s of [-1, 1]) {
@@ -259,7 +252,13 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
     x.fillText(name.toUpperCase(), 512, r * 96 + 51)
   }))
   boards.anisotropy = 8
+  // How far from the middle of the road the barrier stands, on each side.
+  const wall = (f, s) => {
+    const i = wrap(Math.round(f * n))
+    return line.Y[i] > 0.2 || (s === pit && pitZone(i)) ? HALF + 1.5 : look.walls ? HALF + 1.2 : HALF + 2.2 + 6.8 * room[s][i]
+  }
   const adverts = []
+  const glows = []
   const tyres = []
   const mesh = []
   const posts = []
@@ -279,6 +278,8 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
     }))
     strips.push(strip(line, 0, n, (i) => [lat(i) + s * 0.1, 0], (i) => [lat(i) + s * 0.1, 1.02], (i) => (gap(i) ? null : '#868c95')))
     strips.push(strip(line, 0, n, (i) => [lat(i) - s * 0.02, 1.02], (i) => [lat(i) + s * 0.12, 1.02], (i) => (gap(i) ? null : '#d5d9df')))
+    // By night a line of light runs along the foot and the top of the wall.
+    if (night) for (const [y, h] of [[1.03, 0.055], [0.02, 0.05]]) glows.push(strip(line, 0, n, (i) => [lat(i) - s * 0.04, y], (i) => [lat(i) - s * 0.04, y + h], (i) => (gap(i) ? null : y > 1 ? '#ffffff' : stand)))
     // A fence over the barrier in a town, and in front of the main stand.
     const fenced = (i) => !gap(i) && (look.walls || (s === -pit && (i < 0.024 * n || i > 0.976 * n)))
     mesh.push(hoarding(line, 0, n, (i) => lat(i) + s * 0.06, 1, 3, (i) => (fenced(i) ? [(i * line.step) / 2, ((i + 1) * line.step) / 2, 0, 1] : null)))
@@ -289,7 +290,9 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
     }
   }
   add(new THREE.Mesh(mergeGeometries(adverts), new THREE.MeshLambertMaterial({ map: boards, emissive: '#ffffff', emissiveMap: boards, emissiveIntensity: lamp * 0.5, side: THREE.DoubleSide })), true)
-  add(copies(new THREE.CylinderGeometry(0.33, 0.33, 0.86, 9).translate(0, 0.43, 0), new THREE.MeshLambertMaterial(), tyres), true)
+  if (glows.length) add(new THREE.Mesh(mergeGeometries(glows), new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.35, 1.35, 1.35), side: THREE.DoubleSide })), false, false)
+  // Tyres, four high.
+  add(copies(new THREE.LatheGeometry([[0.12, 0.02], ...[0, 1, 2, 3].flatMap((k) => [[0.29, k * 0.23 + 0.01], [0.345, k * 0.23 + 0.07], [0.345, k * 0.23 + 0.16], [0.29, k * 0.23 + 0.22]]), [0.17, 0.91], [0.15, 0.8]].map(([r, y]) => new THREE.Vector2(r, y)), 9), new THREE.MeshStandardMaterial({ roughness: 0.75, side: THREE.DoubleSide }), tyres), true)
   if (posts.length) {
     const wire = canvasTexture(64, 64, (x) => { x.strokeStyle = 'rgba(205,212,222,.62)'; x.lineWidth = 2.4; for (let k = -64; k <= 64; k += 16) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k + 64, 64); x.moveTo(k + 64, 0); x.lineTo(k, 64); x.stroke() } })
     wire.wrapS = wire.wrapT = THREE.RepeatWrapping
@@ -332,7 +335,7 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
     pillars.push({ x: q.x, z: q.z, sx: 0.4, sy: 2.75, sz: 0.3, ry: yaw(q) })
     if (g === garages) break
     const color = teams[g] ?? '#9aa2ad'
-    for (let k = 0; k < 4; k++) { const m = place((at + ((k + 0.7) / 4.4) * ((a1 - a0) / garages)) / n, pit * (lat0 - 0.45 - rnd() * 0.35)); people.push({ x: m.x, y: 0.42, z: m.z, sx: 0.26, sy: 0.72, sz: 0.26, color }) }
+    for (let k = 0; k < 4; k++) { const m = place((at + ((k + 0.7) / 4.4) * ((a1 - a0) / garages)) / n, pit * (lat0 - 0.45 - rnd() * 0.35)); people.push({ x: m.x, y: 0.06, z: m.z, color }) }
     flags.push({ ...place((at + 1) / n, pit * (lat0 - 0.4)), y: 4.6, color })
     for (const [back, k] of [[9.2, 0.35], [11.4, 0.75]]) {
       const m = place((at + k * ((a1 - a0) / garages)) / n, pit * (lat0 + back))
@@ -357,31 +360,42 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
   } else stands.push({ from: Math.round(0.46 * n), to: Math.round(0.49 * n), s: pit, off: HALF + 2 })
   const crowd = ['#e8e8ea', '#c9ccd2', '#e0a37e', '#3b6fb5', '#c43c39', '#f0c23b', '#2f8f5b', stand, stand, '#8d5b3f', '#20242c', '#f29a3f']
   const SEATS = [['#2f62a8', '#e4e8ee'], ['#b9322d', '#e4e8ee'], [stand, '#30353e'], ['#1f7a57', '#e4e8ee']]
-  const lift = (i) => 0.9 + i * 0.85
+  const [ROWS, DEEP, RISE] = [8, 0.8, 0.62]
+  const lift = (i) => 1.25 + i * RISE
+  const heads = Math.max(2, Math.round(line.step / (lite ? 0.95 : 0.56)))
+  const columns = []
+  const roofLights = []
   stands.forEach((t, which) => {
     const ok = (i) => { const q = place(i / n, t.s * (t.off + 5.5)); const r = place(i / n, t.s * t.off); return line.Y[wrap(i)] < 0.1 && distance(q.x, q.z, wrap(i)) > HALF + 2 && distance(r.x, r.z, wrap(i), 14) > HALF + 1.5 && !sea(q.x, q.z, 1) && !(look.lake && Math.hypot(q.x - mid.x, q.z - mid.z) < mid.r - 9) }
     const on = (color) => (i) => (ok(i) && ok(i + 1) ? (typeof color === 'function' ? color(i) : color) : null)
     const seats = SEATS[which % SEATS.length]
-    for (let k = 0; k < 5; k++) {
-      const o = t.off + k * 1.1
+    for (let k = 0; k < ROWS; k++) {
+      const o = t.off + k * DEEP
       const y = lift(k)
-      solid.push(strip(line, t.from, t.to, () => [t.s * o, y - 0.85], () => [t.s * o, y], on('#9ba2ac')))
-      solid.push(strip(line, t.from, t.to, () => [t.s * o, y], () => [t.s * (o + 1.1), y], on((i) => seats[Math.floor((i - t.from) / 4) % 2])))
+      solid.push(strip(line, t.from, t.to, () => [t.s * o, y - RISE], () => [t.s * o, y], on('#9ba2ac')))
+      solid.push(strip(line, t.from, t.to, () => [t.s * o, y], () => [t.s * (o + DEEP), y], on((i) => seats[Math.floor((i - t.from) / 4) % 2])))
       for (let i = t.from; i < t.to; i++) {
         if (!ok(i) || !ok(i + 1)) continue
-        for (const j of [0.14, 0.38, 0.62, 0.86]) if (rnd() < (lite ? 0.55 : 0.8)) { const q = place((i + j) / n, t.s * (o + 0.45 + rnd() * 0.3)); people.push({ x: q.x, y: y + 0.26, z: q.z, sx: 0.25, sy: 0.52, sz: 0.25, color: crowd[Math.floor(rnd() * crowd.length)] }) }
+        for (let j = 0; j < heads; j++) if (rnd() < 0.86) { const q = place((i + (j + 0.5 + (rnd() - 0.5) * 0.5) / heads) / n, t.s * (o + DEEP * 0.5 + rnd() * 0.15)); people.push({ x: q.x, y: y - 0.12, z: q.z, tall: 0.9 + rnd() * 0.2, color: crowd[Math.floor(rnd() * crowd.length)] }) }
       }
     }
-    solid.push(strip(line, t.from, t.to, () => [t.s * (t.off + 5.5), 0], () => [t.s * (t.off + 5.5), 6.6], on((i) => (i % 4 ? '#8a929d' : '#6d747f'))))
-    solid.push(strip(line, t.from, t.to, () => [t.s * (t.off + 5.8), 6.9], () => [t.s * (t.off + 1.3), 7.6], on('#f5f6f8')))
-    solid.push(strip(line, t.from, t.to, () => [t.s * (t.off + 1.3), 7.6], () => [t.s * (t.off + 1.3), 7.15], on(seats[0])))
-    for (let i = t.from; i <= t.to; i += 4) if (ok(i)) { const q = place(i / n, t.s * (t.off + 5.4)); flags.push({ x: q.x, y: 6.9, z: q.z, color: [seats[0], '#ffffff', stand][(i >> 2) % 3 < 0 ? 0 : (i >> 2) % 3] }) }
-    for (let i = t.from - 2; i <= t.to + 2; i += 3) { const q = place(i / n, t.s * (t.off + 3)); claim(q.x, q.z, 5, 7.5) }
+    solid.push(strip(line, t.from, t.to, () => [t.s * (t.off + 6.45), 0], () => [t.s * (t.off + 6.45), 8.2], on((i) => (i % 4 ? '#8a929d' : '#6d747f'))))
+    solid.push(strip(line, t.from, t.to, () => [t.s * (t.off + 0.0), 0], () => [t.s * (t.off + 0.0), 1.25], on(seats[0])))
+    // The roof: a thin wing that leans out over the seats, on slim columns.
+    solid.push(strip(line, t.from, t.to, () => [t.s * (t.off + 6.9), 8.3], () => [t.s * (t.off + 0.7), 9.5], on('#f5f6f8')))
+    solid.push(strip(line, t.from, t.to, () => [t.s * (t.off + 6.9), 8.1], () => [t.s * (t.off + 0.7), 9.3], on('#c3cad3')))
+    solid.push(strip(line, t.from, t.to, () => [t.s * (t.off + 0.7), 9.55], () => [t.s * (t.off + 0.7), 9.0], on(seats[0])))
+    if (lamplit) roofLights.push(strip(line, t.from, t.to, () => [t.s * (t.off + 1.2), 9.12], () => [t.s * (t.off + 1.5), 9.06], on('#fff2d4')))
+    for (let i = t.from; i <= t.to; i += 6) if (ok(i)) { const q = place(i / n, t.s * (t.off + 5.9)); columns.push({ x: q.x, z: q.z, sx: 0.16, sy: 8.6, sz: 0.16 }) }
+    for (let i = t.from; i <= t.to; i += 4) if (ok(i)) { const q = place(i / n, t.s * (t.off + 6.4)); flags.push({ x: q.x, y: 8.4, z: q.z, color: [seats[0], '#ffffff', stand][(i >> 2) % 3 < 0 ? 0 : (i >> 2) % 3] }) }
+    for (let i = t.from - 2; i <= t.to + 2; i += 3) { const q = place(i / n, t.s * (t.off + 3)); claim(q.x, q.z, 5.4, 9.4) }
   })
+  add(copies(block(1, 1, 1, 0, 0.5, 0), new THREE.MeshLambertMaterial({ color: '#dfe3e8' }), columns), true)
+  if (roofLights.length) add(new THREE.Mesh(mergeGeometries(roofLights), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.8, 2.3), side: THREE.DoubleSide })), false, false)
   add(new THREE.Mesh(mergeGeometries(strips), flat))
   add(new THREE.Mesh(mergeGeometries(solid), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: night ? '#33353a' : '#000000' })), true)
   // The crowd, some of it on its feet, and flags in the wind.
-  add(copies(block(1, 1, 1), alive(new THREE.MeshLambertMaterial(), 'transformed.y += max(0.0, sin(clock * 6.0 + ph * 9.0)) * 0.4 * step(0.72, fract(ph * 3.17));'), people))
+  add(buildCrowd(people, clock, joy, { dim: night ? 0.62 : wet ? 0.6 : lamplit ? 0.7 : 1.15 }), false, false)
   add(copies(new THREE.PlaneGeometry(1.5, 0.85, 6, 1).translate(0.78, 1.75, 0), alive(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), 'transformed.z += sin(position.x * 3.6 - clock * 7.0 + ph * 6.0) * 0.14 * position.x; transformed.y -= 0.05 * position.x;'), flags.map((f) => ({ ...f, ry: 0.5 }))), false, false)
   add(copies(new THREE.CylinderGeometry(0.035, 0.035, 2.2, 5).translate(0, 1.1, 0), new THREE.MeshLambertMaterial({ color: '#dfe3e8' }), flags.map((f) => ({ ...f, color: null }))), false, false)
 
@@ -465,7 +479,8 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
       if (d > 20 && d < 34 && !sea(x, z, 12) && free(x, z, 14) && from < best) { best = from; spot = { x, z } }
     }
     if (spot) {
-      const m = new THREE.Mesh(painted(LANDMARKS[look.landmark]()), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: night ? '#4a4a55' : '#000' }))
+      const m = new THREE.Mesh(painted(LANDMARKS[look.landmark]()), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }))
+      if (lamplit) { m.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += diffuseColor.rgb * ${night ? '1.5' : '0.7'};`) } }
       m.position.set(spot.x, 0, spot.z)
       add(m, true)
       claim(spot.x, spot.z, 15)
@@ -474,6 +489,7 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
 
   // Buildings: close together in a town, and a few farms and houses elsewhere.
   const blocks = []
+  const beacons = []
   const cottages = []
   const urban = look.town > 0.2
   const TOWN = night ? ['#59616f', '#6b7280', '#4b5563', '#7a6f63'] : trackId === 'monaco' ? ['#f0dcb8', '#e8c39a', '#f5ead6', '#dba981', '#f2e2c4'] : ['#d9dce1', '#c3c9d1', '#e8e3d8', '#aeb7c2', '#cdbfae']
@@ -496,23 +512,16 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
     blocks.push({ x: px, y: 0, z: pz, sx: w, sy: h, sz: 5 + rnd() * 4, ry: rnd() * 0.3, color: TOWN[Math.floor(rnd() * TOWN.length)] })
     claim(px, pz, w * 0.6, h)
   }
-  const windows = (lit) => canvasTexture(128, 256, (x, w, h) => {
-    x.fillStyle = lit ? '#000' : '#fff'
-    x.fillRect(0, 0, w, h)
-    for (let a = 0; a < 6; a++) for (let b = 0; b < 14; b++) {
-      const at = [7 + a * 20, 8 + b * 17.6, 13, 11]
-      if (lit) { x.fillStyle = rnd() < 0.5 ? ['#ffd98a', '#fff0c9', '#9fc6ff', '#ffc46b'][Math.floor(rnd() * 4)] : '#0a0c10'; x.fillRect(...at) } else {
-        x.fillStyle = '#c9cfd6'
-        x.fillRect(at[0] - 1.5, at[1] - 1.5, 16, 15)
-        x.fillStyle = ['#5f7387', '#6f869b', '#7f97ab', '#4f6375'][Math.floor(rnd() * 4)]
-        x.fillRect(...at)
-      }
-    }
-  })
   const house = block(1, 1, 1, 0, 0.5, 0)
-  for (let k = 8; k < 16; k++) house.attributes.uv.setXY(k, 0.01, 0.01) // no windows on the roof
   if (blocks.length) {
-    add(copies(house, new THREE.MeshLambertMaterial(lamplit ? { emissive: '#ffffff', emissiveMap: windows(true), emissiveIntensity: night ? 1.1 : 0.7 } : { map: windows(false) }), blocks), true)
+    add(copies(house, facade(new THREE.MeshStandardMaterial({ roughness: 0.85 }), noise, { lit: night ? 1.05 : lamplit ? 0.9 : wet ? 0.5 : 0 }), blocks), true)
+    // Red lamps on the tallest roofs, and signs in light down some of the walls.
+    if (lamplit) {
+      for (const b of blocks) if (b.sy > 22) beacons.push({ x: b.x, y: b.sy + 1.6, z: b.z })
+      const NEON = ['#ff2d6b', '#21d4fd', '#ffb52e', '#7c4dff', '#2bff9a', stand]
+      const signs1 = blocks.filter((b, i) => b.sy > 7 && i % 3 === 0).map((b, i) => ({ x: b.x + Math.sin(b.ry) * (b.sz / 2 + 0.08), y: b.sy * 0.55, z: b.z + Math.cos(b.ry) * (b.sz / 2 + 0.08), sx: i % 2 ? 0.5 : b.sx * 0.7, sy: i % 2 ? b.sy * 0.6 : 0.7, sz: 0.12, ry: b.ry, color: NEON[i % NEON.length] }))
+      add(copies(block(1, 1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.9, 1.9) }), signs1), false, false)
+    }
     // Plant on the roofs, and a parapet.
     add(copies(block(1, 1, 1, 0, 0.5, 0), new THREE.MeshLambertMaterial({ color: night ? '#3c434e' : '#b4bac2' }), blocks.map((b, i) => ({ x: b.x + (i % 3 - 1) * 0.8, y: b.sy, z: b.z + (i % 2 ? 0.7 : -0.5), sx: b.sx * 0.35, sy: 0.7 + (i % 3) * 0.35, sz: b.sz * 0.3, ry: b.ry }))), true)
   }
@@ -562,9 +571,42 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
     woods.push({ x, z, sx: size, sy: size * (0.85 + rnd() * 0.35), ry: rnd() * 6.3, color: GREENS[Math.floor(rnd() * GREENS.length)] })
     if (d < 70 && rnd() < 0.5) bushes.push({ x: x + (rnd() - 0.5) * 4, z: z + (rnd() - 0.5) * 4, sx: 0.5 + rnd() * 0.7, ry: rnd() * 6, color: GREENS[Math.floor(rnd() * GREENS.length)] })
   }
-  add(copies(crown(look.kind), alive(new THREE.MeshLambertMaterial({ flatShading: true, vertexColors: true }), 'transformed.x += sin(clock * 1.3 + ph * 6.0) * 0.012 * position.y * position.y;'), woods), true, false)
-  add(copies(new THREE.CylinderGeometry(0.14, 0.25, look.kind === 'palm' ? 4.4 : 1.8, 5).translate(0, look.kind === 'palm' ? 2.2 : 0.9, 0), new THREE.MeshLambertMaterial({ color: '#75573c' }), woods.map((t) => ({ ...t, color: null }))), look.kind === 'palm', false)
-  add(copies(new THREE.IcosahedronGeometry(1, 0).scale(1, 0.7, 1).translate(0, 0.45, 0), new THREE.MeshLambertMaterial({ flatShading: true }), bushes.filter((b) => distance(b.x, b.z) > HALF + (look.walls ? 3 : 8.5))), true, false)
+  const wind = 'transformed.x += sin(clock * 1.3 + ph * 6.0) * 0.012 * position.y * position.y; transformed.z += cos(clock * 1.7 + ph * 9.0 + position.x) * 0.02 * position.y;'
+  // Thick with leaves beside the track, plainer in the distance.
+  const by = [woods.filter((t) => distance(t.x, t.z) < 42), woods.filter((t) => distance(t.x, t.z) >= 42)]
+  by.forEach((some, far) => {
+    const { m, dress } = leafy(look.kind, sky.sunDir)
+    add(copies(crown(look.kind, far ? (lite ? 0.14 : 0.27) : lite ? 0.42 : 0.9), dress(alive(m, wind)), some), true, false)
+  })
+  const trunk = look.kind === 'palm' ? new THREE.CylinderGeometry(0.13, 0.24, 4.5, 7).translate(0, 2.25, 0) : new THREE.CylinderGeometry(0.09, 0.19, 2.6, 7).translate(0, 1.3, 0)
+  add(copies(trunk, new THREE.MeshLambertMaterial({ color: look.kind === 'palm' ? '#8a7154' : '#6a5340' }), woods.map((t) => ({ ...t, color: null }))), look.kind === 'palm', false)
+  {
+    const { m, dress } = leafy('round', sky.sunDir)
+    add(copies(crown('round', 0.32).translate(0, -1.5, 0).scale(0.62, 0.5, 0.62), dress(alive(m, 'transformed.x += sin(clock * 1.9 + ph * 7.0) * 0.03 * position.y;')), bushes.filter((b) => distance(b.x, b.z) > HALF + (look.walls ? 3 : 8.5))), true, false)
+  }
+
+  // Long grass beside the road, and flowers in it on a fine day.
+  if (!lite && !look.walls) {
+    const blades = []
+    const inks = [c1, c2].map((k) => k.clone())
+    const FLOWERS = ['#f7f3e3', '#ffd84a', '#e8527c']
+    for (let k = 0; k < 19000; k++) {
+      const i = rnd() * n
+      const s = rnd() < 0.5 ? -1 : 1
+      const j = wrap(Math.floor(i))
+      const edge = HALF + 2.2 + 6.8 * room[s][j]
+      const lat = rnd() < 0.6 ? edge + 0.4 + rnd() * rnd() * 11 : HALF + 1.5 + rnd() * (edge - HALF - 1.7)
+      if (room[s][j] > 0.04 && lat < edge) continue
+      const q = place(i / n, s * lat)
+      if (line.Y[j] > 0.2 || sea(q.x, q.z, 2) || distance(q.x, q.z) < Math.min(lat - 0.4, HALF + 1.3) || (s === pit && pitZone(j)) || !free(q.x, q.z, 0.3)) continue
+      const flower = !wet && lat > edge && rnd() < 0.05
+      c.copy(inks[0]).lerp(inks[1], rnd()).multiplyScalar(1.5 + rnd() * 0.6)
+      blades.push({ x: q.x, y: 0.02, z: q.z, sx: 0.55 + rnd() * 0.5, sy: (lat < edge ? 0.45 : 0.8) + rnd() * 0.6, ry: rnd() * 3.1, color: flower ? FLOWERS[Math.floor(rnd() * 3)] : `#${c.getHexString()}` })
+    }
+    const { m, dress } = leafy(bladePicture(), sky.sunDir)
+    const field = add(copies(tuft(), dress(alive(m, 'transformed.x += (sin(clock * 2.1 + ph * 5.0) * 0.12 + sin(clock * 5.3 + ph * 11.0) * 0.04) * position.y;')), blades))
+    field.name = 'grass'
+  }
 
   if (look.boats) {
     const boats = []
@@ -578,30 +620,37 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
     const hull = painted([[new THREE.CylinderGeometry(0.9, 0.55, 1, 4, 1).rotateY(Math.PI / 4).scale(3, 1, 1).translate(0, 0.5, 0), '#ffffff'], [block(2, 0.6, 0.9, -0.3, 1.3, 0), '#e4ebf2'], [block(1.1, 0.5, 0.7, -0.5, 1.8, 0), '#3d566e']])
     add(copies(hull, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), boats))
   }
-  // The land rises towards the horizon: hills where there are some, a gentle roll where not.
-  const HX = 128
+  // The land rises towards the horizon: mountains where there are some, a gentle
+  // roll where not, wooded lower down and paler with distance.
+  const [HX, HR] = lite ? [128, 9] : [256, 16]
   const ridge = []
   const tints = []
-  const green = [c1, c2, new THREE.Color(look.hills ? '#5d7d5a' : look.ground[1])]
-  for (let r = 0; r <= 7; r++) for (let k = 0; k <= HX; k++) {
+  const waves = Array.from({ length: 9 }, (_, k) => [2 + k * 3 + Math.floor(rnd() * 3), rnd() * 6.3, rnd() * 6.3, 1 / (1 + k * 0.75)])
+  const [forest, bare] = [new THREE.Color(look.hills ? '#40603a' : look.ground[1]), new THREE.Color(look.hills ? '#8b8a72' : look.ground[0])]
+  for (let r = 0; r <= HR; r++) for (let k = 0; k <= HX; k++) {
+    const u = r / HR
     const a = ((k % HX) / HX) * Math.PI * 2
-    const far = 430 + r * 62
+    const far = 420 + u * 560
     const x = Math.cos(a) * far
     const z = Math.sin(a) * far * 0.9
-    const roll = 0.5 + 0.28 * Math.sin(a * 5 + 1 + r * 0.6) + 0.2 * Math.sin(a * 11 + r * 1.3) + 0.14 * Math.sin(a * 23 + r * 2.1)
-    const tall = sea(x, z, 40) ? 0 : smooth((r - 0.4) / 5) * (look.hills ? 128 : 20) * Math.max(0.08, roll)
-    ridge.push(x, r === 0 || sea(x, z, 40) ? -2 : tall, z)
-    c.copy(green[(k * 7 + r * 3) % 2]).lerp(green[2], smooth(r / 5)).multiplyScalar(0.92 + ((k * 13 + r * 29) % 10) / 60)
+    let h = 0
+    let total = 0
+    for (const [f, p0, p1, w] of waves) { h += (1 - Math.abs(Math.sin(a * f * 0.5 + p0 + u * 4 * Math.sin(p1)))) * w; total += w }
+    h = (h / total) ** 1.5 * 1.75
+    const wetland = sea(x, z, 40)
+    const tall = wetland ? 0 : smooth((u - 0.04) / 0.72) * (look.hills ? 175 : 24) * (0.1 + h)
+    ridge.push(x, r === 0 || wetland ? -2 : tall, z)
+    c.copy(c1).lerp(forest, smooth(u / 0.3)).lerp(bare, look.hills ? smooth((tall - 95) / 70) * 0.8 : 0).multiplyScalar(0.86 + 0.26 * h)
     tints.push(c.r, c.g, c.b)
   }
   const faces = []
-  for (let r = 0; r < 7; r++) for (let k = 0; k < HX; k++) { const a = r * (HX + 1) + k; faces.push(a, a + 1, a + HX + 1, a + 1, a + HX + 2, a + HX + 1) }
+  for (let r = 0; r < HR; r++) for (let k = 0; k < HX; k++) { const a = r * (HX + 1) + k; faces.push(a, a + 1, a + HX + 1, a + 1, a + HX + 2, a + HX + 1) }
   const hills = new THREE.BufferGeometry()
   hills.setAttribute('position', new THREE.Float32BufferAttribute(ridge, 3))
   hills.setAttribute('color', new THREE.Float32BufferAttribute(tints, 3))
   hills.setIndex(faces)
   hills.computeVertexNormals()
-  add(new THREE.Mesh(hills, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })), false, false)
+  add(new THREE.Mesh(hills, grounded(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), noise, { rough: 0.3 })), false, false)
 
   // Floodlights: a mast every so often, and the pool of light under it.
   const lamps = []
@@ -649,7 +698,7 @@ export function buildCircuit(trackId, { teams = [], stand = '#ff5a36', wet = fal
   }
 
   return {
-    group, line, night, sky, sun: sky.sun, blocked, lamps, fog: sky.fog, brake,
+    group, line, night, sky, sun: sky.sun, blocked, lamps, beacons, fog: sky.fog, brake, joy, wet, wall,
     // Moves what moves by itself: flags, the crowd, water, the airship.
     tick(ms) {
       clock.value = (ms / 1000) % 3600

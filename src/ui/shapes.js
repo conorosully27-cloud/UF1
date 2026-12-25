@@ -149,3 +149,33 @@ export function grain(size, rough, rnd, more) {
   t.anisotropy = 8
   return t
 }
+
+// A ribbon along the circuit with a cross-section: `rails` are functions of a
+// sample giving `[lateral, height]`, the picture runs across once and repeats
+// every `long` metres. `skip(i)` leaves a gap.
+export function ribbon(line, from, to, rails, long, skip = () => false) {
+  const pos = [], uv = [], index = []
+  const across = rails.length
+  const q = {}
+  for (let i = from; i <= to; i++) {
+    rails.forEach((r, k) => {
+      const [lat, y] = r(i)
+      line.place(i / line.n, lat, q)
+      pos.push(q.x, q.y + y, q.z)
+      uv.push(k / (across - 1), (i * line.step) / long)
+    })
+    if (i === to || skip(i)) continue
+    const a = (i - from) * across
+    const right = rails[across - 1](i)[0] > rails[0](i)[0]
+    for (let k = 0; k < across - 1; k++) {
+      const [p, r, s, t] = [a + k, a + k + 1, a + across + k, a + across + k + 1]
+      if (right) index.push(p, r, s, r, t, s); else index.push(p, s, r, r, s, t)
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  return g
+}

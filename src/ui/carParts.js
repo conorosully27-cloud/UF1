@@ -14,6 +14,7 @@
 
 import { PLAYER, effectiveCar } from '../engine/core.js'
 import { AREAS, SIZES, diminishing } from '../engine/development.js'
+import { livery, rivalLook } from './livery.js'
 
 export const CAR_AREAS = {
   aero: { label: 'Aero', parts: 'Front and rear wings, floor and diffuser' },
@@ -66,11 +67,12 @@ export function carLook(game, teamId) {
   const team = game.teams[teamId]
   const tiers = Object.fromEntries(Object.keys(AREAS).map((a) => [a, detailTier(team.car[a])]))
   const name = team.name.toUpperCase()
-  if (teamId !== PLAYER) return { tiers, decals: { pods: name, rear: name } }
+  const style = (teamId === PLAYER ? livery(team) : rivalLook(teamId)).pattern
+  if (teamId !== PLAYER) return { tiers, style, decals: { pods: name, rear: name } }
   const deals = [...game.sponsors.deals].sort((a, b) => TIER_ORDER[a.tier] - TIER_ORDER[b.tier])
   const title = deals.find((d) => d.tier === 'title')
   const rest = deals.filter((d) => d !== title).map((d) => d.name.toUpperCase())
-  return { tiers, decals: { pods: title ? title.name.toUpperCase() : name, rear: title ? title.name.toUpperCase() : name, nose: rest[0], front: rest[1] ?? (title ? name : null) } }
+  return { tiers, style, decals: { pods: title ? title.name.toUpperCase() : name, rear: title ? title.name.toUpperCase() : name, nose: rest[0], front: rest[1] ?? (title ? name : null) } }
 }
 
 // Each rating against another team's, as raced.

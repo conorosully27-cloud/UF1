@@ -58,6 +58,8 @@ export function buildSound(ctx, out) {
   swell.start()
   const crowd = gain(0, out)
   loop(filter('bandpass', 850, 0.7, crowd), 0.7)
+  const skid = gain(0, out)
+  loop(filter('bandpass', 1250, 5, skid), 1.3)
   const rain = gain(0, out)
   loop(filter('highpass', 2200, 0.4, rain))
 
@@ -100,14 +102,15 @@ export function buildSound(ctx, out) {
     pit: (t) => { for (const s of [0, 0.34]) for (let i = 0; i < 7; i++) burst(t + s + i * 0.028, 3100, 4, 0.03, 0.9, 0.003) },
     bad: (t) => { beep(t, 196, 0.24, 0.16, 'triangle'); beep(t + 0.22, 147, 0.5, 0.16, 'triangle') },
     good: (t) => { [523, 659, 784].forEach((f, i) => beep(t + i * 0.1, f, 0.22, 0.1, 'triangle')) },
+    hit: (t) => { burst(t, 190, 0.8, 0.35, 1.1, 0.004); burst(t, 2400, 1.5, 0.16, 0.5, 0.003) },
     cheer: (t) => cheer(t, 0.55, 3.2),
     win: (t) => { [523, 659, 784, 1047].forEach((f, i) => beep(t + i * 0.13, f, i === 3 ? 0.7 : 0.18, 0.11, 'triangle')); cheer(t + 0.2, 0.8, 5) },
   }
   let last = 0
   return {
     // What is on screen: `kmh` of the car followed (null for none), how `near`
-    // it is (0 to 1), the playback's speed, `wet`, `crowd` (0 to 1) and `cars` running.
-    show({ kmh = null, near = 0, play = 1, wet = false, crowd: people = 0, cars = 0 }) {
+    // it is (0 to 1), the playback's speed, `wet`, `crowd` (0 to 1), `cars` running, and `skid` (0 to 1) for tyres sliding.
+    show({ kmh = null, near = 0, play = 1, wet = false, crowd: people = 0, cars = 0, skid: slide = 0 }) {
       const on = kmh != null
       // Played fast, gears would chatter: fewer of them, then none.
       const gears = play <= 0.5 ? 8 : play <= 1 ? 5 : 0
@@ -123,8 +126,9 @@ export function buildSound(ctx, out) {
       to(field.gain, cars ? 0.05 + 0.13 * Math.min(1, cars / 20) * (1 - near * 0.6) : 0, 0.3)
       to(crowd.gain, 0.02 + 0.16 * people, 0.25)
       to(rain.gain, wet ? 0.05 : 0, 0.5)
+      to(skid.gain, 0.5 * slide, 0.04)
     },
-    hush() { for (const g of [engine, wind, field, crowd, rain]) to(g.gain, 0, 0.15) },
+    hush() { for (const g of [engine, wind, field, crowd, rain, skid]) to(g.gain, 0, 0.15) },
     cue(name, delay = 0) { CUES[name]?.(ctx.currentTime + 0.02 + delay) },
   }
 }

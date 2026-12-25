@@ -290,7 +290,7 @@ export function RaceScreen({ game, act }) {
         </section>
         <div className="race-side">
           <section className="panel mappanel">
-            <TrackView game={game} trackId={st.track.id} snap={snap} wet={cnd !== 'dry'} speed={rp.clip ? 0.4 : pb.speed} clip={rp.clip} live={rp.on ? rp.playing : pb.playing && !holding && !waiting && !flag} store="uf1-view-race" start="tv"
+            <TrackView game={game} trackId={st.track.id} snap={snap} wet={cnd !== 'dry'} speed={rp.clip ? 0.4 : pb.speed} clip={rp.clip} live={rp.on ? rp.playing : pb.playing && !holding && !waiting && !flag} store="uf1-view-race" start="tv" party={flag && !rp.on}
               overlay={<>
                 <BroadcastTower game={game} snap={snap} laps={st.laps} neutral={(!flag || rp.on) && neutral} />
                 {rp.clip && <div className="clip on-air"><span>Replay · lap {Math.min(st.laps, rp.clip.lap + 1)}</span><b>{rp.clip.title}</b><em>{rp.clip.sub}</em></div>}
