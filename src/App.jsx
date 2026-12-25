@@ -38,6 +38,7 @@ import { useSound } from './ui/SoundButton.jsx'
 import { Seg } from './ui/weekendParts.jsx'
 
 const Drive = lazy(() => import('./ui/Drive.jsx'))
+const PitStop = lazy(() => import('./ui/PitStop.jsx'))
 
 const KEY = 'uf1-save'
 
@@ -307,7 +308,7 @@ export default function App() {
   // Drivers' and teams' pages, opened by their names and from one another.
   const [trail, setTrail] = useState([])
   const openProfile = useCallback((what) => setTrail((q) => (q.at(-1)?.driver === what.driver && q.at(-1)?.team === what.team ? q : [...q, what])), [])
-  const [driving, setDriving] = useState(null) // the circuit being driven, if one is
+  const [driving, setDriving] = useState(null) // the circuit being driven, or 'pit' for a pit stop
   const stopDriving = useCallback(() => setDriving(null), [])
   const show = useCallback((m) => setMoments((q) => (q.some((x) => x.key === m.key) ? q : [...q, m])), [])
   const momentDone = useCallback(() => setMoments((q) => q.slice(1)), [])
@@ -444,7 +445,7 @@ export default function App() {
         </main>
     </div>
     <Profile game={game} trail={trail} setTrail={setTrail} />
-    {driving && <Suspense fallback={<div className="drive"><div className="tv-wait">Warming the tyres…</div></div>}><Drive game={game} trackId={driving} onClose={stopDriving} /></Suspense>}
+    {driving && <Suspense fallback={<div className="drive"><div className="tv-wait">Warming the tyres…</div></div>}>{driving === 'pit' ? <PitStop game={game} onClose={stopDriving} /> : <Drive game={game} trackId={driving} onClose={stopDriving} onPit={() => setDriving('pit')} />}</Suspense>}
     </DriveContext.Provider>
     </ProfileContext.Provider>
     </MomentContext.Provider>

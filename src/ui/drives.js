@@ -31,3 +31,13 @@ export function keepRace(key, place) {
   all[key] = { ...was, race: place }
   return write(all)
 }
+
+// The quickest pit stop (PitStop.jsx), in seconds.
+export const bestStop = () => readDrives().pit?.time ?? null
+export function keepStop(time) {
+  const all = readDrives()
+  if (all.pit && all.pit.time <= time) return all.pit.time
+  all.pit = { time }
+  write(all)
+  return time
+}

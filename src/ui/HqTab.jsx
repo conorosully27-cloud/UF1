@@ -6,7 +6,8 @@ import { headCost } from '../engine/economy.js'
 import { nextLevel } from '../engine/advice.js'
 import { staffEffect } from '../engine/outlook.js'
 import { money, ordinal, plural, teamColor } from './format.js'
-import HqBuilding from './HqBuilding.jsx'
+import DriveButton from './DriveButton.jsx'
+import HqView from './HqView.jsx'
 import StaffFace from './StaffFace.jsx'
 import { Meter, Pips } from './parts.jsx'
 import { Seg } from './weekendParts.jsx'
@@ -27,7 +28,7 @@ function Facility({ game, act, id, frozen }) {
   const cost = FACILITY_COST[f.level] * (1 - (game.bonus.facilityDiscount || 0))
   const gains = nextLevel(game, id)
   return (
-    <div className={`card facility${b ? ' is-busy' : ''}`}>
+    <div id={`hq-${id}`} className={`card facility${b ? ' is-busy' : ''}`}>
       <div className="card-top"><h3>{FACILITIES[id].name}</h3><Pips level={f.level} next={!!b} /></div>
       <p className="muted small">{FACILITIES[id].effect}.</p>
       {b ? (
@@ -108,6 +109,17 @@ function Role({ game, act, role, frozen }) {
 
 const PLACES = [['hq-buildings', 'Facilities'], ['hq-raceday', 'On race day'], ['hq-departments', 'Departments'], ['hq-staff', 'Key staff']]
 
+// From a building to its card, which lights up for a moment.
+function showCard(id) {
+  const card = document.getElementById(`hq-${id}`)
+  if (!card) return
+  card.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  card.classList.remove('is-shown')
+  void card.offsetWidth // so the light starts over
+  card.classList.add('is-shown')
+  card.querySelector('button')?.focus({ preventScroll: true })
+}
+
 export default function HqTab({ game, act }) {
   const o = game.org
   const ops = playerOps(o)
@@ -118,7 +130,7 @@ export default function HqTab({ game, act }) {
       {frozen && <div className="err">Austerity: building and hiring are frozen for {plural(game.finance.austerity, 'more round')}.</div>}
       <nav className="jumps" aria-label="On this page">{PLACES.map(([id, label]) => <button key={id} onClick={() => document.getElementById(id)?.scrollIntoView({ block: 'start' })}>{label}</button>)}</nav>
       <h2 id="hq-buildings">Facilities</h2>
-      <HqBuilding game={game} />
+      <HqView game={game} onPick={showCard} />
       <p className="muted">Two builds can run at once, each paid for in equal instalments. Upkeep is {money(facilityUpkeep(o))} a season.</p>
       <div className="cards">{Object.keys(FACILITIES).map((id) => <Facility key={id} game={game} act={act} id={id} frozen={frozen} />)}</div>
 
@@ -128,7 +140,7 @@ export default function HqTab({ game, act }) {
           const theirs = rivals(k)
           const avg = theirs.reduce((s, x) => s + x, 0) / theirs.length
           const rank = 1 + theirs.filter((x) => x > ops[k]).length
-          return <div className="card" key={k}><div className="card-top"><h3>{label}</h3><strong>{ops[k].toFixed(0)}</strong></div><Meter value={ops[k] / 100} mark={avg / 100} label={`${label} ${ops[k].toFixed(0)}, rivals average ${avg.toFixed(0)}`} /><span className="muted small">{rank === 1 ? 'The best on the grid' : `${ordinal(rank)} of ${theirs.length + 1} on the grid · rivals average ${avg.toFixed(0)}`}</span></div>
+          return <div className="card" key={k}><div className="card-top"><h3>{label}</h3><strong>{ops[k].toFixed(0)}</strong></div><Meter value={ops[k] / 100} mark={avg / 100} label={`${label} ${ops[k].toFixed(0)}, rivals average ${avg.toFixed(0)}`} /><span className="muted small">{rank === 1 ? 'The best on the grid' : `${ordinal(rank)} of ${theirs.length + 1} on the grid · rivals average ${avg.toFixed(0)}`}</span>{k === 'pit' && <DriveButton trackId="pit" className="ghost">Do a pit stop yourself</DriveButton>}</div>
         })}
       </div>
 

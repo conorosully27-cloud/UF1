@@ -2,10 +2,9 @@ import React, { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { buildCar, styleCar, disposeCar } from './carModel.js'
-import { buildLens } from './lens.js'
-import { lookLevel, sharpness } from './looks.js'
 import { buildMirror } from './mirror.js'
 import { canvasTexture } from './shapes.js'
+import { buildShot } from './shot.js'
 
 // The 3D car (carModel.js) in the studio, loaded only with the Car tab and the
 // new-team screen. Drag to turn it, pinch or scroll to zoom, tap a part to pick
@@ -92,16 +91,14 @@ export default function Car3D({ color, accent, look, rival, states, selected, on
 
   useEffect(() => {
     const el = box.current
-    const { level, fixed } = lookLevel()
-    const renderer = new THREE.WebGLRenderer({ antialias: level === 0, powerPreference: 'high-performance' })
-    renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.shadowMap.enabled = true
-    renderer.debug.checkShaderErrors = false
-    el.appendChild(renderer.domElement)
-    const scene = new THREE.Scene()
+    const held = {}
+    const shot = buildShot(el, {
+      fov: 30, far: 60, film: { exposure: 1.02, glow: 0.42, spread: 0.7, from: 1.15, shadows: '#eef2ff', lights: '#fffaf2', saturation: 1.12, contrast: 0.3, vignette: 0.4 },
+      // Narrow screens stand back a little, so the whole car fits.
+      onResize: (s, ratio) => { held.mirror?.resize(s.width, s.height, ratio * 0.6); s.camera.zoom = Math.min(1, s.aspect / 1.6) },
+    })
+    const { renderer, scene, camera, level } = shot
     scene.background = new THREE.Color('#07080b')
-    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60)
-    const lens = buildLens(renderer, level, { exposure: 1.02, glow: 0.42, spread: 0.7, from: 1.15, shadows: '#eef2ff', lights: '#fffaf2', saturation: 1.12, contrast: 0.3, vignette: 0.4 })
     // What the paint reflects.
     const bare = buildStudio(color, true)
     const dark = new THREE.Scene()
@@ -134,6 +131,7 @@ export default function Car3D({ color, accent, look, rival, states, selected, on
       scene.add(other.group)
     }
     const mirror = level > 0 ? buildMirror() : null
+    held.mirror = mirror
     const floor = buildFloor(mirror, color, other ? -RIVAL_Z : 0)
     scene.add(floor)
 
@@ -177,34 +175,7 @@ export default function Car3D({ color, accent, look, rival, states, selected, on
     renderer.domElement.addEventListener('pointerdown', onDown)
     renderer.domElement.addEventListener('pointerup', onUp)
 
-    let thin = 1 // less than 1 once the device has shown it cannot keep up
-    const resize = () => {
-      const w = el.clientWidth
-      const h = el.clientHeight
-      if (!w || !h) return
-      const ratio = sharpness(w, h, lens.level) * thin
-      renderer.setPixelRatio(ratio)
-      renderer.setSize(w, h)
-      lens.resize(w, h, ratio)
-      mirror?.resize(w, h, ratio * 0.6)
-      camera.aspect = w / h
-      // Narrow screens stand back a little, so the whole car fits.
-      camera.zoom = Math.min(1, (w / h) / 1.6)
-      camera.updateProjectionMatrix()
-    }
-    resize()
-    const sizes = new ResizeObserver(resize)
-    sizes.observe(el)
-    let onScreen = true
-    const seen = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting })
-    seen.observe(el)
-
-    let last = performance.now()
-    let slow = { t: 0, n: 0 }
-    renderer.setAnimationLoop((ms) => {
-      const raw = ms - last
-      last = ms
-      if (!onScreen || document.hidden) { slow = { t: 0, n: 0 }; return }
+    shot.run((ms) => {
       if (move) {
         const k = Math.min(1, (performance.now() - move.t0) / 700)
         camera.position.lerpVectors(move.from, move.to, 1 - (1 - k) ** 3)
@@ -216,34 +187,19 @@ export default function Car3D({ color, accent, look, rival, states, selected, on
       controls.update()
       styleCar(car, live.current.states, live.current.selected, ms / 1000)
       mirror?.draw(renderer, scene, camera, 0, [floor])
-      lens.render(scene, camera, ms)
-      // Struggling: fewer dots, then a plainer picture.
-      if (raw < 1000) { slow.t += raw; slow.n++ }
-      if (slow.n >= 40) {
-        const mean = slow.t / slow.n
-        slow = { t: 0, n: 0 }
-        if (mean > 34 && !fixed) { if (lens.level > 1) lens.set(1); else thin = Math.max(0.45, thin * 0.75); resize() }
-      }
+      shot.draw(ms)
     })
     return () => {
-      renderer.setAnimationLoop(null)
       clearTimeout(idle)
       api.current = null
-      sizes.disconnect()
-      seen.disconnect()
       controls.removeEventListener('start', start)
       controls.removeEventListener('end', end)
       controls.dispose()
       renderer.domElement.removeEventListener('pointerdown', onDown)
       renderer.domElement.removeEventListener('pointerup', onUp)
-      lens.dispose()
-      mirror?.dispose()
-      room.dispose()
-      for (const g of [studio, bare, floor]) g.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose() })
-      disposeCar(car)
-      if (other) disposeCar(other)
-      renderer.dispose()
-      renderer.domElement.remove()
+      bare.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose() })
+      for (const c of [car, other]) if (c) disposeCar(c)
+      shot.dispose([mirror, room])
     }
     // The scene is rebuilt only when the cars change; `view` is followed below.
   }, [key])

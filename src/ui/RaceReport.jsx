@@ -3,30 +3,9 @@
 
 import React, { useEffect, useRef, useState } from 'react'
 import { PLAYER } from '../engine/core.js'
-import { surname } from '../engine/util.js'
-import Face from './Face.jsx'
-import { carCode, driverColor, ordinal, teamColor } from './format.js'
+import { carCode, driverColor, ordinal } from './format.js'
+import Podium from './Podium.jsx'
 import { logOf, placesByLap, raceStory } from './story.js'
-
-function Podium({ game, result }) {
-  const top = result.race.slice(0, 3).filter((r) => r.status === 'finished')
-  if (top.length < 3) return null
-  return (
-    <ol className="podium" aria-label="Podium">
-      {[top[1], top[0], top[2]].map((r) => {
-        const d = game.drivers[r.id] ?? { id: r.id, name: r.id }
-        return (
-          <li key={r.id} className={`step step-${r.pos}${r.teamId === PLAYER ? ' me' : ''}`} style={{ '--dc': r.teamId === PLAYER ? driverColor(game, r.id) : teamColor(game, r.teamId) }}>
-            <Face driver={d} color={teamColor(game, r.teamId)} mood={r.pos === 1 ? 1 : 0.8} size={r.pos === 1 ? 84 : 68} />
-            <b>{surname(d.name)}</b>
-            <span className="muted small">{r.pos === 1 ? game.teams[r.teamId]?.name : `+${r.gap.toFixed(1)} s`}</span>
-            <span className="block">{r.pos}</span>
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
 
 const ROW = 15
 const TOP = 8

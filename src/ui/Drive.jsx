@@ -13,6 +13,7 @@ import { startDrive } from './driveStage.js'
 import { download } from './download.js'
 import { carCode, onColor, ordinal, teamColor } from './format.js'
 import { livery, rivalLook } from './livery.js'
+import { Medal, MEDAL_NAMES } from './Medal.jsx'
 import { Seg } from './weekendParts.jsx'
 import { sound } from './sound.js'
 import TrackOutline from './TrackOutline.jsx'
@@ -21,10 +22,7 @@ import { trackLine } from './trackLine.js'
 const CAMS = ['chase', 'board', 'nose']
 const RIVALS = 11
 const KEYS = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'gas', w: 'gas', ArrowDown: 'brake', s: 'brake', ' ': 'boost', Shift: 'boost' }
-const MEDAL_NAMES = { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' }
 const gearOf = (v) => (v < 1 ? 'N' : Math.min(8, 1 + Math.floor((v / 95) ** 0.8 * 8)))
-
-const Medal = ({ kind, size = 16 }) => <i className={`medal ${kind ?? 'none'}`} style={{ width: size, height: size }} role="img" aria-label={kind ? `${MEDAL_NAMES[kind]} medal` : 'No medal yet'} />
 
 // The circuit from above with a dot for each car, moved without redrawing the page.
 function MiniMap({ trackId, dots }) {
@@ -40,12 +38,12 @@ function MiniMap({ trackId, dots }) {
   )
 }
 
-export default function Drive({ game, trackId: first, onClose }) {
+export default function Drive({ game, trackId: first, onClose, onPit }) {
   const [trackId, setTrack] = useState(first)
   const [wet, setWet] = useState(false)
   const [level, setLevel] = useState(() => { try { const l = localStorage.getItem('uf1-drive-level'); return LEVELS[l] ? l : 'easy' } catch { return 'easy' } })
   const [kind, setKind] = useState('lap')
-  const [mode, setMode] = useState('menu') // menu, on, paused, over
+  const [mode, setMode] = useState('menu') // menu, on, paused, over, replay
   const [lit, setLit] = useState(null) // the start lights: 0 to 5, null once they are out
   const [result, setResult] = useState(null)
   const [drives, setDrives] = useState(readDrives)
@@ -76,10 +74,11 @@ export default function Drive({ game, trackId: first, onClose }) {
   }
   const toMenu = () => { stage.current?.menu(); setMode('menu'); setResult(null); setLit(null); setNote(null); sound.hush() }
   const pause = (on) => { stage.current?.pause(on); setMode(on ? 'paused' : 'on'); held.current.clear(); if (on) sound.hush() }
+  const replay = (on) => { stage.current?.replay(on); setMode(on ? 'replay' : 'over'); if (!on) sound.hush() }
   const nextCam = () => { now.current.cam = CAMS[(CAMS.indexOf(now.current.cam) + 1) % CAMS.length]; stage.current?.camera(now.current.cam) }
   const photo = () => stage.current?.photo((b) => download(b, `uf1-${trackId}-drive.png`))
   const acts = useRef({})
-  acts.current = { start, toMenu, pause, nextCam, photo }
+  acts.current = { start, toMenu, pause, nextCam, photo, replay }
 
   // ---- The hands ----
 
@@ -89,8 +88,8 @@ export default function Drive({ game, trackId: first, onClose }) {
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key
       if (m === 'on' && KEYS[k]) { held.current.add(KEYS[k]); e.preventDefault(); return }
       if (e.repeat || e.metaKey || e.ctrlKey) return
-      if (k === 'Escape') { if (m === 'on') acts.current.pause(true); else if (m === 'paused') acts.current.pause(false); else if (m === 'over') acts.current.toMenu(); else onClose() } else if (m === 'on' && k === 'c') acts.current.nextCam()
-      else if (m === 'on' && k === 'p') acts.current.photo()
+      if (k === 'Escape') { if (m === 'on') acts.current.pause(true); else if (m === 'paused') acts.current.pause(false); else if (m === 'replay') acts.current.replay(false); else if (m === 'over') acts.current.toMenu(); else onClose() } else if (m === 'on' && k === 'c') acts.current.nextCam()
+      else if ((m === 'on' || m === 'replay') && k === 'p') acts.current.photo()
       else if ((m === 'on' || m === 'over') && k === 'r') acts.current.start()
     }
     const up = (e) => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (KEYS[k]) held.current.delete(KEYS[k]) }
@@ -148,8 +147,9 @@ export default function Drive({ game, trackId: first, onClose }) {
       dot(0, x.f)
       for (let i = 0; i < RIVALS; i++) dot(i + 1, x.dots[i])
       if (x.mode === 'count') { const n = Math.min(5, Math.max(0, Math.floor((3.1 - x.count - 0.3) / 0.46) + 1)); setLit((was) => (was === n ? was : n)) }
-      if (m === 'on' || m === 'over') sound.show({ kmh: Math.max(45, kmh), near: m === 'on' ? 1 : 0.4, play: 0.5, wet, cars: k === 'race' ? RIVALS : 0, crowd: Math.max(0, 1 - Math.min(((x.f % 1) + 1) % 1, 1 - (((x.f % 1) + 1) % 1)) * 14) * 0.8, skid: m === 'on' ? Math.max(x.slide, x.off ? 0.35 : 0) : 0 })
-    } else if (what === 'lights') { setLit(0); sound.cue('lights') } else if (what === 'go') { setLit(null); say(k === 'race' ? 'Go!' : 'The clock starts at the line') } else if (what === 'line') { say('Lap time running'); sound.cue('radio') } else if (what === 'split') { say(`${x < 0 ? '−' : '+'}${Math.abs(x).toFixed(2)} s`, x <= 0 ? 'up' : 'down'); sound.cue(x <= 0 ? 'good' : 'radio') } else if (what === 'hit') { if (m === 'on') sound.cue('hit') } else if (what === 'done') {
+      if (m !== 'menu' && m !== 'paused') sound.show({ kmh: Math.max(45, kmh), near: m === 'on' ? 1 : m === 'replay' ? 0.7 : 0.4, play: 0.5, wet, cars: k === 'race' ? RIVALS : 0, crowd: Math.max(0, 1 - Math.min(((x.f % 1) + 1) % 1, 1 - (((x.f % 1) + 1) % 1)) * 14) * 0.8, skid: m === 'on' || m === 'replay' ? Math.max(x.slide, x.off ? 0.35 : 0) : 0 })
+    } else if (what === 'lights') { setLit(0); sound.cue('lights') } else if (what === 'go') { setLit(null); say(k === 'race' ? 'Go!' : 'The clock starts at the line') } else if (what === 'line') { say('Lap time running'); sound.cue('radio') } else if (what === 'split') { say(`${x < 0 ? '−' : '+'}${Math.abs(x).toFixed(2)} s`, x <= 0 ? 'up' : 'down'); sound.cue(x <= 0 ? 'good' : 'radio') } else if (what === 'pass') { say(`Past ${x.code}! P${x.place}`, 'up'); sound.cue('good') } else if (what === 'lost') say(`${x.code} goes by`, 'down')
+    else if (what === 'replayed') { setMode('over'); sound.hush() } else if (what === 'hit') { if (m === 'on') sound.cue('hit') } else if (what === 'done') {
       setMode('over')
       setNote(null)
       const was = readDrives()[now.current.key]
@@ -197,7 +197,7 @@ export default function Drive({ game, trackId: first, onClose }) {
   return (
     <div className={`drive is-${mode}`} role="dialog" aria-modal="true" aria-label={`Drive ${track.name}`} ref={root} tabIndex={-1} style={{ '--accent': teamColor(game, PLAYER), '--on-accent': onColor(teamColor(game, PLAYER)) }}>
       <div className="dr-view" ref={box} key={key} />
-      {mode !== 'menu' && (
+      {mode !== 'menu' && mode !== 'replay' && (
         <div className="dr-hud" aria-hidden={mode !== 'on'}>
           <div className="dr-top">
             {kind === 'race' ? <><b ref={(n) => { hud.current.place = n }} /><span ref={(n) => { hud.current.laps = n }} /></> : <><b className="dr-time" ref={(n) => { hud.current.time = n }} /><span className="dr-delta" ref={(n) => { hud.current.delta = n }} /></>}
@@ -219,9 +219,10 @@ export default function Drive({ game, trackId: first, onClose }) {
           {touch && <div className="dr-touch"><button {...press('left')} aria-label="Left">◀</button><button {...press('right')} aria-label="Right">▶</button><span /><button className="t-brake" {...press('brake')}>Brake</button><button className="t-boost" {...press('boost')}>Boost</button></div>}
         </>
       )}
+      {mode === 'replay' && <><div className="dr-replay"><i />Replay</div><div className="dr-tools"><button onClick={photo}>Photo</button><button onClick={() => replay(false)}>Close replay</button></div></>}
       {mode === 'menu' && (
         <div className="dr-menu">
-          <div className="dr-head"><div><h2>Drive it yourself</h2><p>Your car, any circuit. It changes nothing in the game.</p></div><button className="ghost" onClick={onClose}>Back to the team</button></div>
+          <div className="dr-head"><div><h2>Drive it yourself</h2><p>Your car, any circuit. It changes nothing in the game.</p></div><div className="dr-row"><button className="ghost" onClick={onPit}>Do a pit stop</button><button className="ghost" onClick={onClose}>Back to the team</button></div></div>
           <div className="dr-setup">
             <h3>{track.name}</h3>
             <div className="dr-row"><Seg value={kind} options={[['lap', 'Against the clock'], ['race', `Race from ${ordinal(RIVALS + 1)}`]]} onPick={setKind} /><Seg value={wet} options={[[false, 'Dry'], [true, 'Wet']]} onPick={setWet} /></div>
@@ -252,7 +253,7 @@ export default function Drive({ game, trackId: first, onClose }) {
             <p className="dr-big">P{result.place} <small>from P{result.of}</small></p>
             <p>{result.place < result.of ? `You passed ${result.of - result.place} ${result.of - result.place === 1 ? 'car' : 'cars'} in two laps.` : 'Nobody passed this time.'}{result.was && result.place < result.was ? ' Your best race here.' : ''}</p>
           </>}
-          <div className="dr-btns"><button className="primary" onClick={start}>Go again</button><button onClick={photo}>Save a photo</button><button onClick={toMenu}>Change circuit</button><button onClick={onClose}>Back to the team</button></div>
+          <div className="dr-btns"><button className="primary" onClick={start}>Go again</button><button onClick={() => replay(true)}>Watch it back</button><button onClick={photo}>Save a photo</button><button onClick={toMenu}>Change circuit</button><button onClick={onClose}>Back to the team</button></div>
         </div>
       )}
     </div>

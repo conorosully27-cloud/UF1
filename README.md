@@ -48,6 +48,7 @@ The checks run side by side, one per processor core (`tests/run.js`); `node test
 | `v9-check` | What the game remembers: careers add up, the paddock's stories and the awards are true, older saves still work |
 | `v10-check` | What the workshop, staff and sponsor screens say about what lies ahead: parts arrive when promised, targets end the way they are said to be going |
 | `v11-check` | The drive: every circuit can be driven, the times to beat are near the game's own, races run without cars passing through each other |
+| `v12-check` | The pit stop: braking at the line stops the car on its marks, mistakes cost what they should, the medals can be won |
 
 `npm run test:m5` runs the balance harness (scripted managers over many seasons).
 

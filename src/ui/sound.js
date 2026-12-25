@@ -100,6 +100,8 @@ export function buildSound(ctx, out) {
     radio: (t) => { burst(t, 2600, 2, 0.09, 0.4); beep(t + 0.05, 1250, 0.07, 0.15, 'square'); beep(t + 0.14, 1250, 0.07, 0.15, 'square') },
     sc: (t) => { for (const s of [0, 0.42]) { beep(t + s, 740, 0.2, 0.24, 'triangle'); beep(t + s + 0.2, 554, 0.2, 0.24, 'triangle') } },
     pit: (t) => { for (const s of [0, 0.34]) for (let i = 0; i < 7; i++) burst(t + s + i * 0.028, 3100, 4, 0.03, 0.9, 0.003) },
+    gun: (t) => { for (let i = 0; i < 9; i++) burst(t + i * 0.024, 3300 + i * 60, 4, 0.03, 0.8, 0.003); burst(t + 0.24, 1500, 3, 0.05, 0.7, 0.003) },
+    drop: (t) => { burst(t, 260, 1, 0.14, 0.9, 0.003); beep(t, 1046, 0.12, 0.14, 'square') },
     bad: (t) => { beep(t, 196, 0.24, 0.16, 'triangle'); beep(t + 0.22, 147, 0.5, 0.16, 'triangle') },
     good: (t) => { [523, 659, 784].forEach((f, i) => beep(t + i * 0.1, f, 0.22, 0.1, 'triangle')) },
     hit: (t) => { burst(t, 190, 0.8, 0.35, 1.1, 0.004); burst(t, 2400, 1.5, 0.16, 0.5, 0.003) },

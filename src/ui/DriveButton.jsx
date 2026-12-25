@@ -1,7 +1,7 @@
 import React, { createContext, useContext } from 'react'
 import { hasWebGL } from './webgl.js'
 
-// Opens the drive (Drive.jsx) at a circuit. App.jsx provides how.
+// Opens the drive (Drive.jsx) at a circuit, or a pit stop (PitStop.jsx) for 'pit'. App.jsx provides how.
 export const DriveContext = createContext(null)
 
 export default function DriveButton({ trackId, className = '', children = 'Drive it yourself' }) {

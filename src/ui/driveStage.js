@@ -11,9 +11,12 @@ const half = (deg) => Math.tan((deg * Math.PI) / 360)
 const ease = (dt, tau) => 1 - Math.exp(-dt / tau)
 const TICK = 1 / 120 // the car is moved on in steps this long, however fast the pictures come
 const MARKS = 34 // coloured marks on the road ahead
+const SKIDS = 1400 // how many pieces of tyre mark stay on the road
+const TAPE = 1 / 20 // seconds between the pictures kept for the replay
+const KEEP = ['f', 'lat', 'v', 'angle', 'braking', 'steer', 'slide', 'boost', 'off'] // of each car
 
 // `hand()` gives the steering, gas and brakes; `tell(what)` says what happens
-// (`hud` every frame, and `go`, `line`, `split`, `hit`, `done`).
+// (`hud` every frame, and `go`, `line`, `split`, `pass`, `lost`, `hit`, `done`, `replayed`).
 export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, hand, tell }) {
   const stage = buildStage(el, { trackId, wet, garage: teams, stand, signs, cars: 14 })
   const { circuit, line, field, bright, puffs, show, camera, still, scene } = stage
@@ -31,7 +34,16 @@ export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, 
   stage.unseen.push(marks)
   const o = new THREE.Object3D()
 
-  let mode = 'menu' // menu, count, lap, race, over
+  // Black marks where tyres slid or locked.
+  const skids = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 0.26).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#0b0c0f', transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), SKIDS)
+  skids.count = 0
+  skids.frustumCulled = false
+  skids.renderOrder = 1
+  scene.add(skids)
+  stage.unseen.push(skids)
+  let rubber = 0 // the next piece to lay
+
+  let mode = 'menu' // menu, count, lap, race, over, replay
   let level = LEVELS.normal
   let cam = 'chase'
   let car = newCar(-0.004, line.racingLine(0))
@@ -48,9 +60,12 @@ export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, 
   let cut = true
   let party = false
   let place = 0
+  let ranks = [] // which rivals are ahead of you
   let tow = 0
   let fov = 60
-  const poses = Array.from({ length: 14 }, () => ({ spin: 0, roll: 0, pitch: 0, steer: 0, heat: 0 }))
+  let tape = [] // where everyone was, for the replay
+  let play = null // { t, real, shot, cut }: the replay being shown
+  const poses = Array.from({ length: 14 }, () => ({ laid: null, spin: 0, roll: 0, pitch: 0, steer: 0, heat: 0 }))
   const look = new THREE.Vector3()
   const from = new THREE.Vector3()
   const spot = new THREE.Vector3()
@@ -79,7 +94,7 @@ export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, 
 
   // ---- What happens ----
 
-  const pose = () => { rest = 0; cut = true; party = false; tow = 0; shake = 0 }
+  const pose = () => { play = null; tape = []; skids.count = rubber = 0; rest = 0; cut = true; party = false; tow = 0; shake = 0 }
   const api = {
     menu() { pose(); mode = 'menu'; race = null; ghost = null; car = newCar(-0.004, line.racingLine(0)) },
     lap(levelName, best) {
@@ -102,9 +117,18 @@ export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, 
       car = race.me
       clock = 0
       place = others.length + 1
+      ranks = race.cars.map(() => true)
+      passed.clear()
       count = 3.1 // five lights, then away
       mode = 'count'
       tell('lights')
+    },
+    // The drive again, as television would show it; `false` goes back to the result.
+    replay(on = true) {
+      if (on === !!play || (on && tape.length < 40)) return
+      if (on) { play = { t: 0, real: car, shot: null, cut: 0 }; mode = 'replay'; party = false } else { car = play.real; play = null; mode = 'over' }
+      cut = true
+      for (const q of poses) q.laid = null
     },
     camera: (c) => { cam = c; cut = true },
     pause: (on) => { paused = on },
@@ -113,7 +137,22 @@ export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, 
   }
 
   const over = (what) => { mode = 'over'; party = what.party; tell('done', what) }
+  const keep = () => {
+    if (clock < tape.length * TAPE) return
+    const all = race ? [car, ...race.cars] : [car]
+    const shot = new Float32Array(all.length * KEEP.length)
+    all.forEach((c, i) => KEEP.forEach((k, j) => { shot[i * KEEP.length + j] = +c[k] }))
+    tape.push(shot)
+  }
+  // Everyone as they were `at` seconds in.
+  const recall = (at) => {
+    const x = clamp(at / TAPE, 0, tape.length - 1.001)
+    const [a, b, k] = [tape[Math.floor(x)], tape[Math.floor(x) + 1], x % 1]
+    return Array.from({ length: a.length / KEEP.length }, (_, i) => Object.fromEntries(KEEP.map((name, j) => { const [p0, p1] = [a[i * KEEP.length + j], b[i * KEEP.length + j]]; return [name, j > 6 ? p0 > 0.5 : p0 + (p1 - p0) * k] })))
+  }
+  const passed = new Map() // when each rival was last talked about
   const move = (dt) => {
+    if (mode === 'replay') return
     if (mode === 'count') { count -= dt; if (count <= 0) { mode = 'race'; tell('go') } }
     if (mode === 'menu' || mode === 'count') return
     const h = mode === 'over' ? goodHand(car, road, { care: 0.7 }) : hand()
@@ -122,7 +161,17 @@ export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, 
     if (race) {
       const out = stepRace(race, h, dt, options)
       tow = out.tow
-      if (mode === 'race') { place = out.place; clock += dt }
+      if (mode === 'race') {
+        if (out.place !== place) race.cars.forEach((c, k) => {
+          const ahead = c.f > car.f
+          if (ahead === ranks[k]) return
+          ranks[k] = ahead
+          if (clock > 2 && clock - (passed.get(k) ?? -9) > 2.5) { passed.set(k, clock); tell(ahead ? 'lost' : 'pass', { code: others[k].code, place: out.place }) }
+        })
+        place = out.place
+        clock += dt
+        keep()
+      }
       if (out.bump > 0.6 && shake < 0.4) { tell('hit', out.bump); shake = Math.min(1, out.bump / 4) }
       if (mode === 'race' && car.f >= race.laps) over({ kind: 'race', place, of: race.cars.length + 1, time: clock, party: place <= 3 })
     } else {
@@ -131,6 +180,7 @@ export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, 
         if (car.f >= 0) {
           if (was < 0) { clock = ((car.f / Math.max(1e-9, car.f - was)) * dt); trail = [[car.f, car.lat]]; tell('line') } else clock += dt
           if (clock >= trail.length * STEP) trail.push([car.f, car.lat])
+          keep()
           // How the lap compares, a third and two thirds of the way round.
           if (splits < 2 && car.f >= (splits + 1) / 3) { splits++; tell('split', clock - trailTime(ghost.trail, car.f, ghost.slower)) }
           if (car.f >= 1) {
@@ -153,7 +203,38 @@ export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, 
   // ---- What is seen ----
 
   const chance = (perSecond, dt) => Math.random() < perSecond * dt
+  // Lays tyre marks behind a car that slides or locks its wheels.
+  const lay = (q) => {
+    const { c } = q
+    const hard = !wet && !c.off && c.v > 9 && (c.slide > 0.3 || c.braking > 0.92)
+    const was = q.laid
+    q.laid = hard ? { x: q.x, y: q.y, z: q.z } : null
+    if (!hard || !was) return
+    const [dx, dz] = [q.x - was.x, q.z - was.z]
+    const long = Math.hypot(dx, dz)
+    if (long > 12) return
+    if (long < 0.3) { q.laid = was; return }
+    for (const side of [-0.75, 0.75]) {
+      o.position.set(q.x - dx / 2 - q.hx * 1.45 - q.hz * side, q.y + 0.185, q.z - dz / 2 - q.hz * 1.45 + q.hx * side)
+      o.rotation.set(0, Math.atan2(-dz, dx), 0)
+      o.scale.set(long * 1.04, 1, 1)
+      o.updateMatrix()
+      skids.setMatrixAt(rubber, o.matrix)
+      rubber = (rubber + 1) % SKIDS
+      skids.count = Math.max(skids.count, rubber)
+    }
+    skids.instanceMatrix.needsUpdate = true
+  }
   const cars = (dt) => {
+    if (play) {
+      play.t += dt
+      if (play.t > tape.length * TAPE + 0.4) { api.replay(false); tell('replayed'); return cars(0) }
+      const all = recall(play.t)
+      car = all[0]
+      all.forEach((c, i) => set(i, c, i ? others[i - 1] : me, dt))
+      for (let i = all.length; i < 14; i++) unset(i)
+      return 1
+    }
     set(0, car, me, dt)
     let near = 1
     if (race) race.cars.forEach((c, k) => set(k + 1, c, others[k], dt))
@@ -165,6 +246,7 @@ export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, 
       else unset(1)
       near = away
     }
+    if (mode !== 'menu') for (let i = 0; i <= (race ? race.cars.length : 0); i++) lay(poses[i])
     return near
   }
   const labels = () => {
@@ -173,9 +255,47 @@ export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, 
     poses.forEach((q, i) => {
       if (!q.on) return
       const d = Math.hypot(camera.position.x - q.x, camera.position.z - q.z)
-      field.move(i, q, 1, i > 0 && d > 9 && d < 75 && mode !== 'menu' ? px(14) : 0)
+      field.move(i, q, 1, i > 0 && d > 9 && d < 75 && mode !== 'menu' && !play ? px(14) : 0)
     })
     field.done()
+  }
+  // The replay's cameras: beside the track where the car is about to pass, from
+  // the air, on the car, and just ahead of it looking back.
+  const ORDER = ['side', 'front', 'side', 'air', 'side', 'board', 'side', 'low']
+  const televise = (ms, dt, q) => {
+    const f = car.f
+    if (!play.shot || play.t > play.until) {
+      play.shot = ORDER[play.cut++ % ORDER.length]
+      play.until = play.t + (play.shot === 'side' ? 6 : 4.5)
+      if (play.shot === 'side') {
+        // Where it will be in three seconds, on the outside of the bend, inside the barrier.
+        const then = recall(play.t + 3).at(0).f
+        const bend = line.turn[line.wrap(Math.round(then * line.n))]
+        const s = Math.abs(bend) > 0.002 ? -Math.sign(bend) : play.cut % 4 ? 1 : -1
+        const lat = s * Math.max(EDGE, wall(((then % 1) + 1) % 1, s) - 1.2)
+        line.place(then, lat, p)
+        play.at = { x: p.x, y: p.y + 2.1 + (play.cut % 3) * 0.9, z: p.z }
+      }
+      fov = play.shot === 'side' ? 26 : play.shot === 'board' ? 74 : 46
+    }
+    look.set(q.x, q.y + 0.6, q.z)
+    if (play.shot === 'side') {
+      from.copy(play.at)
+      const d = Math.hypot(from.x - q.x, from.z - q.z)
+      fov += (clamp((Math.atan(4.6 / Math.max(d, 5)) * 360) / Math.PI, 9, 56) - fov) * ease(dt, 0.22)
+    } else if (play.shot === 'air') {
+      const a = ms * 0.0002
+      from.set(q.x + Math.cos(a) * 16, q.y + 15, q.z + Math.sin(a) * 16)
+    } else if (play.shot === 'board') {
+      from.set(q.x - q.hx * 0.32, q.y + 1.29, q.z - q.hz * 0.32)
+      glide(f + 10 / line.length, 3 / line.length, car.lat * 0.5, look)
+      look.y = q.y + 0.6
+    } else {
+      // Ahead of the car, looking back; `low` sits by its front wheel.
+      const [along, up, lat] = play.shot === 'front' ? [9, 1.5, 0.9] : [4.6, 0.7, 2.7]
+      glide(f + along / line.length, 2 / line.length, clamp(car.lat + lat, -3.4, 3.4), from)
+      from.y += up
+    }
   }
   const aim = (ms, dt) => {
     const q = poses[0]
@@ -186,6 +306,8 @@ export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, 
       look.set(q.x, q.y + 0.7, q.z)
       from.set(q.x + Math.cos(a) * 7.2, q.y + 1.5 + Math.sin(ms * 0.0002) * 0.35, q.z + Math.sin(a) * 7.2)
       fov = 42
+    } else if (play) {
+      televise(ms, dt, q)
     } else if (mode === 'over') {
       // The camera draws away and goes round while the car carries on.
       const a = ms * 0.00022
@@ -220,13 +342,13 @@ export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, 
     camera.lookAt(look)
     // The menu has the left of the picture, or on a phone the foot; the result has the foot.
     if (mode === 'menu') { if (stage.aspect > 1.1) camera.rotateY(0.24); else camera.rotateX(-0.2) } else if (mode === 'over') camera.rotateX(-0.2)
-    if (!still && mode !== 'menu') {
+    if (!still && mode !== 'menu' && !play) {
       shake = Math.max(0, shake - dt * 2.2)
       const v = quick ** 2 * 0.0017 + (car.off ? 0.007 * Math.min(1, car.v / 20) : car.kerb ? 0.003 : 0) + shake * 0.03
       camera.rotateX(Math.sin(ms * 0.061) * v)
       camera.rotateZ(Math.sin(ms * 0.043) * v + poses[0].roll * (cam === 'chase' ? 0.5 : 1))
     }
-    camera.near = cam === 'chase' || mode === 'menu' || mode === 'over' ? 0.6 : 0.1
+    camera.near = play ? 0.3 : cam === 'chase' || mode === 'menu' || mode === 'over' ? 0.6 : 0.1
     camera.updateProjectionMatrix()
   }
   const hints = () => {
@@ -250,7 +372,7 @@ export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, 
   }
   const dust = (ms, dt) => {
     poses.forEach((q, i) => {
-      if (!q.on || (i === 1 && ghost)) return
+      if (!q.on || (i === 1 && ghost && !play)) return
       const { c } = q
       const d = Math.hypot(camera.position.x - q.x, camera.position.z - q.z)
       if (d > 160) return
@@ -283,12 +405,12 @@ export function startDrive(el, { trackId, wet, me, others, teams, stand, signs, 
     labels()
     hints()
     if (!paused) dust(ms, dt)
-    const first = race ? Math.max(car.f, ...race.cars.map((c) => c.f)) : null
+    const first = race && !play ? Math.max(car.f, ...race.cars.map((c) => c.f)) : null
     show.tick(ms, dt, { lead: mode === 'count' ? -0.01 : first, party, look, puffs, wide: mode === 'menu' })
     stage.dust(ms, dt, look, false)
-    stage.shoot(ms, dt, { rush: mode === 'menu' || mode === 'over' || paused ? 0 : clamp((car.v - 30) / 65, 0, 1) ** 2 * (car.boost ? 1.7 : 1), drops: wet && mode !== 'menu' })
+    stage.shoot(ms, dt, { rush: mode === 'menu' || mode === 'over' || paused || (play && play.shot !== 'board') ? 0 : clamp((car.v - 30) / 65, 0, 1) ** 2 * (car.boost ? 1.7 : 1), drops: wet && mode !== 'menu' && (!play || play.shot === 'board') })
     tell('hud', {
-      mode, v: car.v, clock, charge: car.charge, boost: car.boost, place, count, tow, off: car.off && Math.abs(car.lat) > EDGE, slide: car.slide, f: car.f, laps: race?.laps ?? 1, near,
+      mode, v: car.v, clock: play ? play.t : clock, charge: car.charge, boost: car.boost, place, count, tow, off: car.off && Math.abs(car.lat) > EDGE, slide: car.slide, f: car.f, laps: race?.laps ?? 1, near,
       delta: mode === 'lap' && car.f > 0.01 ? clock - trailTime(ghost.trail, car.f, ghost.slower) : null, dots: race ? race.cars.map((c) => c.f) : ghost && car.f >= 0 ? [trailAt(ghost.trail, clock, ghost.slower).f] : [],
     })
   })

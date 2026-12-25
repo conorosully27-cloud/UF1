@@ -1,14 +1,14 @@
 import React from 'react'
 import { FACILITIES } from '../engine/org.js'
 
-// The team's HQ as a building (VISUALS.md, V5): one block for each facility,
+// The team's HQ as a drawing, where there is no 3D (HqView.jsx; VISUALS.md, V5): one block for each facility,
 // growing with its level. A facility not yet built is a dashed outline; one
 // being built has scaffolding and a crane. Windows are lit in the team colour.
 
 const GROUND = 186
 const WALL = 'var(--panel-2)'
 const EDGE = 'var(--muted)'
-const SHORT = { designOffice: 'Design', cfd: 'CFD', windTunnel: 'Tunnel', factory: 'Factory', simulator: 'Simulator', raceOps: 'Race ops', commercial: 'Commercial', academy: 'Academy' }
+export const SHORT = { designOffice: 'Design', cfd: 'CFD', windTunnel: 'Tunnel', factory: 'Factory', simulator: 'Simulator', raceOps: 'Race ops', commercial: 'Commercial', academy: 'Academy' }
 
 // Rows of lit windows inside a block.
 function Windows({ x, y, w, h, cols, rows, lit = 'var(--mark)' }) {
